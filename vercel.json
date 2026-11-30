@@ -6,5 +6,11 @@
         { "key": "Link", "value": "<https://wolfgang.23moments.com/>; rel=\"canonical\"" }
       ]
     }
+  ],
+  "rewrites": [
+    { "source": "/create", "destination": "/index.html" },
+    { "source": "/join", "destination": "/index.html" },
+    { "source": "/legal", "destination": "/index.html" },
+    { "source": "/game/:room([A-HJ-NP-Z]{4})", "destination": "/index.html" }
   ]
 }
