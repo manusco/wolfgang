@@ -1,0 +1,10 @@
+{
+  "headers": [
+    {
+      "source": "/",
+      "headers": [
+        { "key": "Link", "value": "<https://wolfgang.23moments.com/>; rel=\"canonical\"" }
+      ]
+    }
+  ]
+}
