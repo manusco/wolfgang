@@ -9,6 +9,10 @@ import globals from 'globals';
 export default [
   js.configs.recommended,
   {
+    files: ['dev-scripts/**/*.mjs'],
+    languageOptions: { globals: { ...globals.node, ...globals.browser } },
+  },
+  {
     files: ['**/*.{ts,tsx}'],
     languageOptions: {
       parser: typescriptParser,
@@ -49,6 +53,6 @@ export default [
     },
   },
   {
-    ignores: ['dist', 'node_modules', 'archive/**'],
+    ignores: ['dist', 'node_modules', 'archive/**', '.worktrees/**', '.forge/**', '.resonance/updates/**', '.resonance/tmp/**'],
   },
 ];

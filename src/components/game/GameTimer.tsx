@@ -8,12 +8,12 @@ interface GameTimerProps {
 }
 
 export function GameTimer({ phaseEndTime, onExpire, className = '' }: GameTimerProps) {
-    const [timeLeft, setTimeLeft] = useState(Math.max(0, Math.floor((phaseEndTime - Date.now()) / 1000)));
+    const [timeLeft, setTimeLeft] = useState(Math.max(0, Math.ceil((phaseEndTime - Date.now()) / 1000)));
 
     useEffect(() => {
         const interval = setInterval(() => {
             const now = Date.now();
-            const remaining = Math.max(0, Math.floor((phaseEndTime - now) / 1000));
+            const remaining = Math.max(0, Math.ceil((phaseEndTime - now) / 1000));
 
             setTimeLeft(remaining);
 
@@ -23,7 +23,7 @@ export function GameTimer({ phaseEndTime, onExpire, className = '' }: GameTimerP
                     onExpire();
                 }
             }
-        }, 1000);
+        }, 250);
 
         return () => clearInterval(interval);
     }, [phaseEndTime, onExpire]);
@@ -32,7 +32,7 @@ export function GameTimer({ phaseEndTime, onExpire, className = '' }: GameTimerP
     const seconds = timeLeft % 60;
 
     return (
-        <div className={`flex items-center gap-2 font-mono text-xl font-bold ${timeLeft < 10 ? 'text-red-500 animate-pulse' : 'text-white'} ${className}`}>
+        <div role="timer" className={`flex items-center gap-2 font-mono text-xl font-bold ${timeLeft < 10 ? 'text-red-300' : 'text-white'} ${className}`}>
             <Clock className="w-5 h-5" />
             <span>
                 {minutes}:{seconds.toString().padStart(2, '0')}

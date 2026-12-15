@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { Outlet, Link } from 'react-router-dom';
 import { ConnectionStatus } from './ConnectionStatus';
 import { useLanguageStore } from '../store/languageStore';
@@ -10,10 +11,11 @@ const NOISE_TEXTURE =
 
 export function Layout() {
     const { language } = useLanguageStore();
+    useEffect(() => { document.documentElement.lang = language; }, [language]);
     const t = translations[language].legal;
 
     return (
-        <div className="min-h-screen bg-gradient-to-b from-[#2D0A31] to-[#0F172A] text-white overflow-hidden relative">
+        <div className="min-h-screen bg-gradient-to-b from-[#2D0A31] to-[#0F172A] text-white overflow-x-clip relative">
             {/* Background Effects */}
             <div
                 className="absolute inset-0 opacity-5 pointer-events-none mix-blend-overlay"
@@ -21,13 +23,13 @@ export function Layout() {
             ></div>
             <div className="absolute top-0 left-0 w-full h-32 bg-gradient-to-b from-black/50 to-transparent pointer-events-none"></div>
 
-            <main className="relative z-10 container mx-auto px-4 py-6 min-h-screen flex flex-col">
+            <main className="relative z-10 container mx-auto px-4 py-6 min-h-[100dvh] flex flex-col">
                 <Outlet />
 
                 <footer className="mt-8 pt-6 pb-4 text-center">
                     <Link
                         to="/legal"
-                        className="text-xs text-gray-500 hover:text-gray-300 underline underline-offset-2 transition-colors"
+                        className="inline-flex items-center min-h-11 text-sm text-gray-300 hover:text-gray-300 underline underline-offset-2 transition-colors"
                     >
                         {t.footerLink}
                     </Link>

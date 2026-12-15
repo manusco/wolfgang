@@ -12,22 +12,22 @@ export const translations = {
             confirmNewGame: "Neues Spiel starten?",
             confirmNewGameMessage: "Du bist in einem aktiven Spiel. Möchtest du es verlassen?",
             howToPlay: {
-                trigger: "Wie funktioniert WolfGang?",
+                trigger: "Wie spielt man die klassische Runde?",
                 roles: {
                     title: "Rollen",
-                    description: "Werwölfe gegen Dorfbewohner. Jeder bekommt eine geheime Rolle mit einzigartigen Fähigkeiten.",
+                    description: "Schau dir deine Rolle allein an. Als Wolf täuschst du das Dorf. Als Dorfmitglied suchst du die Wölfe.",
                 },
                 night: {
                     title: "Nacht",
-                    description: "Werwölfe wählen ein Opfer. Spezialrollen nutzen ihre Kräfte. Alle Aktionen geschehen gleichzeitig.",
+                    description: "Bleibt still und schaut auf euer Handy. Wölfe wählen ein Opfer. Die anderen nutzen ihre Fähigkeit oder tippen, wen es trifft.",
                 },
                 day: {
                     title: "Tag",
-                    description: "Diskutiert wer verdächtig ist! Stimmt ab um jemanden zu eliminieren. Die Mehrheit entscheidet.",
+                    description: "Sprecht miteinander und stimmt geheim ab. Wer die meisten Stimmen hat, scheidet aus. Bei Gleichstand bleiben alle.",
                 },
                 victory: {
                     title: "Sieg",
-                    description: "Dorfbewohner gewinnen wenn alle Wölfe eliminiert sind. Wölfe gewinnen bei gleicher oder größerer Anzahl.",
+                    description: "Das Dorf gewinnt, sobald alle Wölfe raus sind. Die Wölfe gewinnen, sobald sie mindestens so viele sind wie der Rest des Dorfes.",
                 },
             },
         },
@@ -277,18 +277,18 @@ export const translations = {
             confirmNewGame: "Start New Game?",
             confirmNewGameMessage: "You're in an active game. Do you want to leave it?",
             howToPlay: {
-                trigger: "How does WolfGang work?",
+                trigger: "How do we play Classic?",
                 roles: {
                     title: "Roles",
-                    description: "Werewolves vs. Villagers. Everyone gets a secret role with unique abilities.",
+                    description: "Check your role in private. Wolves try to blend in. The village tries to spot them.",
                 },
                 night: {
                     title: "Night",
-                    description: "Werewolves choose a victim. Special roles use their powers. All actions happen simultaneously.",
+                    description: "Stay quiet and look at your phone. Wolves choose a victim. Others use an ability or predict who will be out.",
                 },
                 day: {
                     title: "Day",
-                    description: "Discuss who's suspicious! Vote to eliminate someone. The majority decides.",
+                    description: "Talk face to face, then vote in secret. The person with the most votes is out. A tie keeps everyone in.",
                 },
                 victory: {
                     title: "Victory",

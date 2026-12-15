@@ -1,271 +1,86 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useGameStore } from '../../store/gameStore';
-import { Card } from '../ui/Card';
-import { Button } from '../ui/Button';
-import {
-    resolveNightActions,
-    resolveDayVotes,
-    checkWinCondition,
-    transitionToDay,
-    transitionToNight,
-    killPlayers,
-    endGame,
-    triggerHunterRevenge,
-    handleHunterRevenge,
-} from '../../lib/gameLogic';
-import { ChevronRight, Skull, Crosshair } from 'lucide-react';
 import { useLanguageStore } from '../../store/languageStore';
 import { translations } from '../../i18n/translations';
+import { play } from '../../lib/phaseService';
+import { Card } from '../ui/Card';
+import { Button } from '../ui/Button';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
+import { Ballot } from './Ballot';
+import { useDiscussion } from './useDiscussion';
+import type { GameState } from '../../types';
 
 export function HostControls() {
     const { game, playerId } = useGameStore();
+    if (!game || !playerId || !game.players[playerId] || !game.phaseEndTime ||
+        game.status === 'LOBBY' || game.status === 'GAMEOVER') return null;
+    return <PhaseControls key={game.phaseEndTime} game={game} id={playerId} />;
+}
+
+function PhaseControls({ game, id }: { game: GameState; id: string }) {
     const { language } = useLanguageStore();
-    const [isProcessing, setIsProcessing] = useState(false);
-    const [confirmAction, setConfirmAction] = useState<'day' | 'night' | null>(null);
-    const t = translations[language].game;
-    const tLobby = translations[language].lobby;
-
-    const handleNightToDay = useCallback(async () => {
-        if (!game) return;
-        setIsProcessing(true);
-
+    const t = translations[language];
+    const de = language === 'de';
+    const [confirm, setConfirm] = useState(false);
+    const [failed, setFailed] = useState(false);
+    const [busy, setBusy] = useState(false);
+    const lock = useRef(false);
+    const host = game.hostId === id;
+    const discussing = useDiscussion(game) > 0;
+    const complete = game.status === 'DAY' && Object.values(game.players).every(p => !p.isAlive || game.dayVotes[p.id]);
+    const advance = useCallback(async () => {
+        if (lock.current) return;
+        lock.current = true;
+        setBusy(true);
+        setFailed(false);
+        setConfirm(false);
         try {
-            // Resolve night actions
-            const { deadPlayerIds, hunterDied } = resolveNightActions(game);
-
-            // Kill players
-            if (deadPlayerIds.length > 0) {
-                await killPlayers(game.id, deadPlayerIds);
-            }
-
-            // Check win condition
-            const updatedPlayers = { ...game.players };
-            deadPlayerIds.forEach(id => {
-                updatedPlayers[id] = { ...updatedPlayers[id], isAlive: false };
-            });
-
-            const winner = checkWinCondition(updatedPlayers, game.mode);
-            if (winner) {
-                await endGame(game.id, winner);
-                return;
-            }
-
-            // Check for Hunter
-            if (hunterDied) {
-                const hunterId = deadPlayerIds.find(id => game.players[id].role === 'HUNTER');
-                if (hunterId) {
-                    await triggerHunterRevenge(game.id, hunterId);
-                    return;
-                }
-            }
-
-            // Transition to day
-            await transitionToDay(game.id);
-        } catch (error) {
-            console.error('Error transitioning to day:', error);
+            await play(game, id);
+        } catch {
+            setFailed(true);
         } finally {
-            setIsProcessing(false);
+            lock.current = false;
+            setBusy(false);
         }
-    }, [game]);
+    }, [game, id]);
 
-    const handleDayToNight = useCallback(async () => {
-        if (!game) return;
-        setIsProcessing(true);
-
-        try {
-            // Resolve day votes
-            const { executedPlayerId, hunterDied } = resolveDayVotes(game);
-
-            // Kill executed player
-            if (executedPlayerId) {
-                await killPlayers(game.id, [executedPlayerId]);
-
-                // Check win condition
-                const updatedPlayers = { ...game.players };
-                updatedPlayers[executedPlayerId] = { ...updatedPlayers[executedPlayerId], isAlive: false };
-
-                const winner = checkWinCondition(updatedPlayers, game.mode);
-                if (winner) {
-                    await endGame(game.id, winner);
-                    return;
-                }
-
-                // Check for Hunter
-                if (hunterDied) {
-                    await triggerHunterRevenge(game.id, executedPlayerId);
-                    return;
-                }
-            }
-
-            // Transition to night
-            await transitionToNight(game.id);
-        } catch (error) {
-            console.error('Error transitioning to night:', error);
-        } finally {
-            setIsProcessing(false);
-        }
-    }, [game]);
-
-    // Auto-transition when timer expires
+    // Give the host first turn. If that device sleeps, another seated client
+    // can finish the same expired phase. Firestore serializes competing attempts.
     useEffect(() => {
-        if (!game || isProcessing) return;
+        if (busy) return;
+        const fallback = host ? 0 : 1800 + Object.keys(game.players).sort().indexOf(id) * 250;
+        const wait = failed ? 6000 : complete && host ? 1200 : Math.max(0, game.phaseEndTime - Date.now() + fallback);
+        const timeout = window.setTimeout(advance, wait);
+        return () => clearTimeout(timeout);
+    }, [game, host, id, advance, failed, busy, complete]);
 
-        const checkTimer = () => {
-            const now = Date.now();
-            // Add a small buffer (1s) to ensure we don't trigger too early due to clock skew
-            if (game.phaseEndTime > 0 && now > game.phaseEndTime + 1000) {
-                console.log('Timer expired, auto-transitioning...');
-                if (game.status === 'NIGHT') {
-                    handleNightToDay();
-                } else if (game.status === 'DAY') {
-                    handleDayToNight();
-                }
-            }
-        };
-
-        const interval = setInterval(checkTimer, 1000);
-        return () => clearInterval(interval);
-    }, [game, isProcessing, handleNightToDay, handleDayToNight]);
-
-    if (!game || !playerId || game.hostId !== playerId) {
-        return null; // Only show to host
-    }
-
-    const handleHunterShot = async (targetId: string) => {
-        if (!game || !game.hunterDeath) return;
-        setIsProcessing(true);
-        try {
-            await handleHunterRevenge(game.id, game.hunterDeath.hunterId, targetId);
-
-            // After shot, check win condition again
-            const updatedPlayers = { ...game.players };
-            updatedPlayers[targetId] = { ...updatedPlayers[targetId], isAlive: false };
-            const winner = checkWinCondition(updatedPlayers, game.mode);
-            if (winner) {
-                await endGame(game.id, winner);
-                return;
-            }
-
-            // If we came from Night (usually), go to Day. If from Day, go to Night?
-            // For simplicity, let's default to Day if it was Night, or Night if it was Day.
-            // But we don't track previous state easily here.
-            // Let's assume Hunter shot always leads to the next natural phase or just continues the game.
-            // If it was Night -> Hunter -> Day.
-            // If it was Day -> Hunter -> Night.
-            // We'll rely on the Host to manually transition if needed, OR we just force Day for now as a safe default
-            // since Hunter usually dies at Night or Day vote.
-            // Actually, `handleHunterRevenge` in logic sets status to DAY. Let's stick with that for now.
-
-        } catch (error) {
-            console.error('Error handling hunter shot:', error);
-        } finally {
-            setIsProcessing(false);
-        }
-    };
-
-    if (game.status === 'LOBBY' || game.status === 'GAMEOVER') {
-        return null;
-    }
-
-    if (game.status === 'HUNTER_REVENGE') {
-        return (
-            <Card className="bg-red-900/20 border-red-500/30 animate-pulse">
-                <div className="flex flex-col gap-4">
-                    <div className="flex items-center gap-2 text-red-400 font-bold">
-                        <Crosshair className="w-6 h-6" />
-                        {t.hunterRevenge}
-                    </div>
-                    <p className="text-sm text-gray-300">{t.hunterShoot}</p>
-
-                    <div className="grid grid-cols-2 gap-2">
-                        {Object.values(game.players)
-                            .filter(p => p.isAlive && p.id !== game.hunterDeath?.hunterId)
-                            .map(player => (
-                                <Button
-                                    key={player.id}
-                                    onClick={() => handleHunterShot(player.id)}
-                                    disabled={isProcessing}
-                                    variant="secondary"
-                                    className="text-xs"
-                                >
-                                    <span translate="no">{player.name}</span>
-                                </Button>
-                            ))}
-                    </div>
-                </div>
-            </Card>
-        );
-    }
-
-    return (
-        <>
-        <Card className="bg-purple-900/20 border-purple-500/30">
-            <div className="flex items-center justify-between">
-                <div>
-                    <p className="text-xs text-purple-400 font-bold mb-1">{t.hostControls}</p>
-                    <p className="text-sm text-gray-400">
-                        {game.status === 'NIGHT'
-                            ? t.toDay
-                            : t.toNight
-                        }
-                    </p>
-                </div>
-
-                <Button
-                    onClick={() => setConfirmAction(game.status === 'NIGHT' ? 'day' : 'night')}
-                    disabled={isProcessing}
-                    size="sm"
-                    className="flex items-center gap-2"
-                >
-                    {isProcessing ? (
-                        t.processing
-                    ) : (
-                        <>
-                            {game.status === 'NIGHT' ? (
-                                <>
-                                    <Skull className="w-4 h-4" />
-                                    {t.day}
-                                </>
-                            ) : (
-                                <>
-                                    <ChevronRight className="w-4 h-4" />
-                                    {t.night}
-                                </>
-                            )}
-                        </>
-                    )}
+    const hunter = game.status === 'HUNTER_REVENGE';
+    const label = game.status === 'DAY' ? (de ? 'Abstimmung beenden' : 'Close voting') : (de ? 'Nacht beenden' : 'End night');
+    return <>
+        {failed && <div role="alert" className="space-y-2 text-red-200">
+            <p>{de ? 'Verbindung prüfen. Wir versuchen es erneut.' : 'Check your connection. Retrying automatically.'}</p>
+            <Button onClick={advance}>{de ? 'Jetzt erneut versuchen' : 'Retry now'}</Button>
+        </div>}
+        {hunter && <Card className="space-y-4">
+            <h2 className="font-bold text-xl">{t.game.hunterRevenge}</h2>
+            {game.hunterDeath?.hunterId === id ? <>
+                <p>{t.game.hunterShoot}</p>
+                <Ballot action="revenge" game={game} id={id} />
+            </> : <p>{de ? 'Warte auf die Wahl des Jägers. Danach geht es automatisch weiter.' :
+                'Wait for the Hunter to choose. The game continues automatically.'}</p>}
+        </Card>}
+        {host && !hunter && !complete && !discussing && <>
+            <details className="border-t border-white/10 pt-3 text-sm text-slate-300">
+                <summary className="cursor-pointer py-3">{de ? 'Spielleitung' : 'Host options'}</summary>
+                <p>{de ? 'Der Wechsel läuft automatisch.' : 'Phases change automatically.'}</p>
+                <Button variant="ghost" disabled={busy} className="px-0 text-slate-200" onClick={() => setConfirm(true)}>
+                    {busy ? t.game.processing : label}
                 </Button>
-            </div>
-
-            {game.status === 'DAY' && (
-                <div className="mt-3 pt-3 border-t border-purple-500/20">
-                    <p className="text-xs text-gray-500">
-                        {t.votes}: {Object.keys(game.dayVotes).length} /{' '}
-                        {Object.values(game.players).filter(p => p.isAlive).length}
-                    </p>
-                </div>
-            )}
-        </Card>
-
-        <ConfirmDialog
-            isOpen={confirmAction !== null}
-            title={confirmAction === 'day' ? t.toDay : t.toNight}
-            message={t.confirmPhaseChange}
-            confirmLabel={confirmAction === 'day' ? t.toDay : t.toNight}
-            cancelLabel={tLobby.back}
-            onConfirm={() => {
-                const action = confirmAction;
-                setConfirmAction(null);
-                if (action === 'day') {
-                    handleNightToDay();
-                } else if (action === 'night') {
-                    handleDayToNight();
-                }
-            }}
-            onCancel={() => setConfirmAction(null)}
-            variant="danger"
-        />
-        </>
-    );
+            </details>
+            <ConfirmDialog isOpen={confirm} title={label} message={de ?
+                'Wer noch nicht bestätigt hat, verliert diesen Zug. Jetzt für alle beenden?' :
+                'Anyone who has not confirmed will miss this turn. End it for everyone?'}
+                confirmLabel={label} cancelLabel={t.lobby.back} onConfirm={advance} onCancel={() => setConfirm(false)} variant="danger" />
+        </>}
+    </>;
 }

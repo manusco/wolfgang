@@ -1,219 +1,79 @@
-import { useState } from 'react';
 import { useGameStore } from '../../store/gameStore';
-import { Card } from '../ui/Card';
-import { Button } from '../ui/Button';
-import { submitWolfVote, submitSeerCheck } from '../../lib/gameService';
-import { Moon, Eye } from 'lucide-react';
-import { VillagerMinigame } from './VillagerMinigame';
 import { useLanguageStore } from '../../store/languageStore';
 import { translations } from '../../i18n/translations';
-import { interpolate } from '../../i18n/utils';
+import { Card } from '../ui/Card';
+import { GhostMode } from './GhostMode';
+import { Ballot, Recap } from './Ballot';
+import type { Action } from '../../lib/phaseService';
 
 export function NightPhase() {
     const { game, playerId } = useGameStore();
     const { language } = useLanguageStore();
+    if (!game || !playerId || !game.players[playerId]) return null;
+    const player = game.players[playerId];
+    if (!player.isAlive) return <GhostMode game={game} id={playerId} />;
+    const de = language === 'de';
     const t = translations[language];
-    const [selectedTarget, setSelectedTarget] = useState<string | null>(null);
-    const [hasActed, setHasActed] = useState(false);
+    const { mode, nightActions: night } = game;
+    const sprint = mode === 'SURVIVAL_SPRINT';
+    const oneShot = mode === 'ONE_SHOT_SEER';
+    let title: string;
+    let hint: string;
+    let action: Action;
+    let saved: string | null | undefined;
+    let receipt: string | undefined;
+    let allowHeal = false;
+    const pack = Object.values(game.players).filter(p => p.isAlive && p.role === 'WOLF' && p.id !== playerId);
 
-    if (!game || !playerId) return null;
-
-    const currentPlayer = game.players[playerId];
-    const alivePlayers = Object.values(game.players).filter(p => p.isAlive && p.id !== playerId);
-    const timeRemaining = Math.max(0, Math.floor((game.phaseEndTime - Date.now()) / 1000));
-
-    const handleSubmitAction = async () => {
-        if (!selectedTarget || !game) return;
-
-        try {
-            if (currentPlayer.role === 'WOLF') {
-                await submitWolfVote(game.id, playerId, selectedTarget);
-            } else if (currentPlayer.role === 'SEER') {
-                await submitSeerCheck(game.id, selectedTarget);
-            }
-            setHasActed(true);
-        } catch (error) {
-            console.error('Error submitting night action:', error);
-        }
-    };
-
-    // Werewolf view - or Survival Sprint (everyone thinks they might be the wolf)
-    if (currentPlayer.role === 'WOLF' || game.mode === 'SURVIVAL_SPRINT') {
-        const otherWolves = Object.values(game.players).filter(
-            p => p.role === 'WOLF' && p.id !== playerId
-        );
-
-        // In Survival Sprint, hide pack info (no one knows who wolves are)
-        const showPackInfo = game.mode !== 'SURVIVAL_SPRINT' && otherWolves.length > 0;
-        const isSurvivalSprint = game.mode === 'SURVIVAL_SPRINT';
-        const isActualWolf = currentPlayer.role === 'WOLF';
-        const isOneShotSeer = game.mode === 'ONE_SHOT_SEER';
-
-        return (
-            <div className="space-y-6">
-                <Card className={isSurvivalSprint ? "bg-teal-900/20 border-teal-500/30" : "bg-blood-red/10 border-blood-red/30"}>
-                    <div className="flex items-center gap-3 mb-4">
-                        <Moon className={`w-6 h-6 ${isSurvivalSprint ? 'text-teal-400' : 'text-blood-red'}`} />
-                        <div>
-                            <h2 className={`text-xl font-bold ${isSurvivalSprint ? 'text-teal-400' : 'text-blood-red'}`}>
-                                {isSurvivalSprint ? `🏃‍♂️ ${t.modes.survivalSprint.name}` : t.night.title}
-                            </h2>
-                            <p className="text-sm text-gray-400">{t.night.time}: {timeRemaining}s</p>
-                        </div>
-                    </div>
-
-                    {showPackInfo && (
-                        <div className="mb-4 p-3 bg-black/20 rounded-lg">
-                            <p className="text-sm text-gray-400 mb-2">{t.night.yourPack}</p>
-                            <div className="flex gap-2">
-                                {otherWolves.map(wolf => (
-                                    <div key={wolf.id} className="flex items-center gap-1 text-blood-red">
-                                        <span className="text-xl">{wolf.avatar}</span>
-                                        <span className="text-sm" translate="no">{wolf.name}</span>
-                                    </div>
-                                ))}
-                            </div>
-                        </div>
-                    )}
-
-                    {isSurvivalSprint && (
-                        <div className="mb-4 p-3 bg-teal-900/20 rounded-lg border border-teal-500/20">
-                            <p className="text-sm text-teal-300">
-                                {isActualWolf
-                                    ? `🐺 ${t.modeInstructions.survivalSprint.wolfHint}`
-                                    : `❓ ${t.modeInstructions.survivalSprint.villagerHint}`}
-                            </p>
-                        </div>
-                    )}
-
-                    {isOneShotSeer && (
-                        <div className="mb-4 p-3 bg-blue-900/20 rounded-lg border border-blue-500/20">
-                            <p className="text-sm text-blue-300">
-                                🔮 {t.night.oneShotSeerInfo}
-                            </p>
-                        </div>
-                    )}
-
-                    <p className="text-gray-300 mb-4">
-                        {hasActed
-                            ? (isSurvivalSprint ? t.modeInstructions.survivalSprint.processing : t.night.voteSubmitted)
-                            : (isOneShotSeer ? t.night.cannotKill : t.night.chooseVictim)}
-                    </p>
-                </Card>
-
-                {!isOneShotSeer && (
-                    <Card>
-                        <div className="grid grid-cols-2 gap-3">
-                            {alivePlayers.map(player => (
-                                <button
-                                    key={player.id}
-                                    onClick={() => !hasActed && setSelectedTarget(player.id)}
-                                    disabled={hasActed}
-                                    className={`p-4 rounded-lg border-2 transition-all ${selectedTarget === player.id
-                                        ? (isSurvivalSprint
-                                            ? 'border-teal-500 bg-teal-500/20'
-                                            : 'border-blood-red bg-blood-red/20')
-                                        : 'border-white/10 bg-white/5 hover:bg-white/10'
-                                        } ${hasActed ? 'opacity-50 cursor-not-allowed' : ''}`}
-                                >
-                                    <div className="text-3xl mb-2">{player.avatar}</div>
-                                    <div className="text-sm font-medium" translate="no">{player.name}</div>
-                                    {!isSurvivalSprint && game.nightActions.wolfVotes[player.id] && (
-                                        <div className="text-xs text-blood-red mt-1">
-                                            {Object.values(game.nightActions.wolfVotes).filter(
-                                                id => id === player.id
-                                            ).length} 🐺
-                                        </div>
-                                    )}
-                                </button>
-                            ))}
-                        </div>
-
-                        {selectedTarget && !hasActed && (
-                            <Button
-                                onClick={handleSubmitAction}
-                                className="w-full mt-4"
-                                variant="danger"
-                            >
-                                {t.night.confirm}
-                            </Button>
-                        )}
-                    </Card>
-                )}
-            </div>
-        );
+    if (sprint || (player.role === 'WOLF' && !oneShot)) {
+        title = de ? 'Wähle ein Ziel' : 'Choose a target';
+        hint = sprint ? (de ? 'Alle wählen. Nur die Stimme des geheimen Wolfs zählt.' : 'Everyone chooses. Only the hidden wolf’s pick counts.') :
+            mode === 'BLITZ_WOLF' ? (de ? 'Wähle schnell. Sonst trifft es jemanden per Zufall.' : 'Choose quickly. Otherwise a random villager is attacked.') :
+            pack.length ? (de ? 'Wähle mit deinem Rudel. Bei Gleichstand scheitert der Angriff.' : 'Vote with your pack. A tie stops the attack.') :
+            (de ? 'Wen willst du heute Nacht aus dem Spiel nehmen?' : 'Who should leave the game tonight?');
+        action = 'hunt';
+        saved = night.wolfVotes[playerId];
+    } else if (player.role === 'SEER') {
+        title = de ? 'Wessen Seite willst du kennen?' : 'Whose side will you check?';
+        hint = oneShot ? (de ? 'Du hast nur eine Prüfung im ganzen Spiel.' : 'You have one check for the entire game.') :
+            (de ? 'Prüfe eine Person pro Nacht. Nur du siehst das Ergebnis.' : 'Check one person each night. Only you see the result.');
+        action = 'inspect';
+        saved = night.seerCheck;
+        if (saved) receipt = game.players[saved]?.role === 'WOLF' ? t.night.roleWolf : t.night.roleVillage;
+    } else if (player.role === 'WITCH' && (night.witchSaved || night.witchPoisoned || !night.witchHealUsed || !night.witchPoisonUsed)) {
+        title = de ? 'Trank einsetzen?' : 'Use a potion?';
+        allowHeal = !night.witchHealUsed;
+        hint = [
+            allowHeal && (de ? 'Heilen blockiert den Wolfsangriff.' : 'Healing blocks tonight’s wolf attack.'),
+            !night.witchPoisonUsed && (de ? 'Wähle einen Namen zum Vergiften.' : 'Pick a name to poison that player.'),
+            de ? 'Jeder Trank gilt einmal. Nutze höchstens einen pro Nacht oder warte, um beide zu behalten.' :
+                'Each potion works once. Use at most one tonight or wait to save what you have.',
+        ].filter(Boolean).join(' ');
+        action = night.witchPoisonUsed ? 'heal' : 'poison';
+        saved = night.witchSaved ? playerId : night.witchPoisoned;
+        receipt = night.witchSaved ? (de ? 'Dorf geschützt.' : 'Village protected.') : (de ? 'Gift eingesetzt.' : 'Poison used.');
+    } else {
+        title = oneShot ? (de ? 'Wer könnte der Wolf sein?' : 'Who might be the wolf?') :
+            (de ? 'Wer scheidet heute Nacht aus?' : 'Who will be out by dawn?');
+        hint = oneShot ? (de ? 'Nur die Seherin prüft eine Rolle. Niemand stirbt. Dein Tipp ist freiwillig und zählt nicht als Stimme.' :
+            'Only the Seer can check a role. Nobody dies. Your optional guess is separate from tomorrow’s vote.') :
+            (de ? 'Dein Tipp ist freiwillig und ändert nichts am Spiel. Am Morgen siehst du, ob du richtig lagst.' :
+                'Your optional guess won’t affect the game. At dawn you’ll see if you guessed right.');
+        action = 'predict';
+        saved = night.predictions?.[playerId];
+        receipt = de ? 'Tipp gespeichert.' : 'Guess saved.';
     }
 
-    // Seer view
-    if (currentPlayer.role === 'SEER') {
-        return (
-            <div className="space-y-6">
-                <Card className="bg-purple-900/20 border-purple-500/30">
-                    <div className="flex items-center gap-3 mb-4">
-                        <Eye className="w-6 h-6 text-purple-400" />
-                        <div>
-                            <h2 className="text-xl font-bold text-purple-400">{t.night.seerTitle}</h2>
-                            <p className="text-sm text-gray-400">{t.night.time}: {timeRemaining}s</p>
-                        </div>
-                    </div>
-                    <p className="text-gray-300">
-                        {hasActed ? t.night.seerChecked : t.night.chooseToInspect}
-                    </p>
-                </Card>
-
-                <Card>
-                    <div className="grid grid-cols-2 gap-3">
-                        {alivePlayers.map(player => (
-                            <button
-                                key={player.id}
-                                onClick={() => {
-                                    if (!hasActed) {
-                                        setSelectedTarget(player.id);
-                                        submitSeerCheck(game.id, player.id);
-                                        setHasActed(true);
-                                    }
-                                }}
-                                disabled={hasActed}
-                                className={`p-4 rounded-lg border-2 transition-all ${hasActed && selectedTarget === player.id
-                                    ? 'border-purple-500 bg-purple-500/20'
-                                    : 'border-white/10 bg-white/5 hover:bg-white/10'
-                                    } ${hasActed ? 'opacity-50 cursor-not-allowed' : ''}`}
-                            >
-                                <div className="text-3xl mb-2">{player.avatar}</div>
-                                <div className="text-sm font-medium" translate="no">{player.name}</div>
-                                {hasActed && selectedTarget === player.id && (
-                                    <div className="text-xs text-purple-400 mt-2">
-                                        {t.night.roleLabel}: {player.role === 'WOLF' ? t.night.roleWolf : t.night.roleVillage}
-                                    </div>
-                                )}
-                            </button>
-                        ))}
-                    </div>
-                </Card>
-            </div>
-        );
-    }
-
-    // Villager / Witch / Hunter view - interactive mini-game
-    return (
-        <div className="space-y-6">
-            <Card className="bg-midnight-blue/50">
-                <div className="flex items-center gap-3 mb-4">
-                    <Moon className="w-6 h-6 text-blue-400" />
-                    <div>
-                        <h2 className="text-xl font-bold">{t.night.nightFalls}</h2>
-                        <p className="text-sm text-gray-400">{t.night.time}: {timeRemaining}s</p>
-                    </div>
-                </div>
-                <p className="text-gray-300 mb-6">
-                    {currentPlayer.role === 'VILLAGER'
-                        ? t.night.peacefullySleep
-                        : interpolate(t.night.roleResting, { role: currentPlayer.role === 'WITCH' ? t.night.witchResting : t.night.hunterResting })}
-                </p>
-
-                {/* Interactive mini-game */}
-                <VillagerMinigame timeRemaining={timeRemaining} />
-            </Card>
-        </div>
-    );
+    return <Card className="space-y-4 p-4 border-blue-300/25">
+        <Recap game={game} id={playerId} />
+        <p className="text-sm text-slate-300">{de ? 'Bleib still. Schütze deinen Bildschirm.' : 'Stay quiet. Keep your screen private.'}</p>
+        {!saved && <>
+            <h2 className="text-xl font-bold text-blue-200">{title}</h2>
+            <p>{hint}</p>
+            {action === 'hunt' && !sprint && pack.length > 0 && <p className="[overflow-wrap:anywhere]">
+                {t.night.yourPack} · <span translate="no">{pack.map(p => p.name).join(', ')}</span>
+            </p>}
+        </>}
+        <Ballot key={game.phaseEndTime} game={game} id={playerId} action={action} saved={saved} receipt={receipt} allowHeal={allowHeal} />
+    </Card>;
 }

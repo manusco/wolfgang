@@ -29,14 +29,14 @@ export function Button({
     const sizes = {
         sm: 'px-3 py-1.5 text-sm',
         md: 'px-6 py-3 text-base',
-        lg: 'px-8 py-4 text-lg font-bold tracking-wider uppercase',
+        lg: 'px-8 py-4 text-lg font-bold',
     };
 
     return (
         <button
             className={cn(
                 'rounded-lg transition-all duration-200 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed',
-                'font-cinzel',
+                'min-h-11 font-sans font-semibold',
                 variants[variant],
                 sizes[size],
                 className

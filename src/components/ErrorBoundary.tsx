@@ -1,4 +1,5 @@
 import { Component, ErrorInfo, ReactNode } from 'react';
+import { useLanguageStore } from '../store/languageStore';
 import { Card } from './ui/Card';
 import { Button } from './ui/Button';
 import { AlertTriangle, RefreshCw } from 'lucide-react';
@@ -32,6 +33,7 @@ export class ErrorBoundary extends Component<Props, State> {
 
     public render() {
         if (this.state.hasError) {
+            const de = useLanguageStore.getState().language === 'de';
             return (
                 <div className="min-h-screen bg-midnight-blue text-white flex items-center justify-center p-4">
                     <Card className="max-w-md w-full text-center space-y-6">
@@ -42,16 +44,17 @@ export class ErrorBoundary extends Component<Props, State> {
                         </div>
 
                         <div>
-                            <h1 className="text-2xl font-bold mb-2">Something went wrong</h1>
+                            <h1 className="text-2xl font-bold mb-2">{de ? 'Spiel unterbrochen' : 'Game interrupted'}</h1>
                             <p className="text-gray-400 text-sm">
-                                {this.state.error?.message || 'An unexpected error occurred.'}
+                                {de ? 'Lade die Seite neu. Dein gespeicherter Platz bleibt erhalten.' : 'Reload this page to return to your saved seat.'}
                             </p>
                         </div>
 
-                        <Button onClick={this.handleReload} className="w-full">
+                        <Button onClick={this.handleReload} className="w-full flex items-center justify-center">
                             <RefreshCw className="w-4 h-4 mr-2" />
-                            Reload Game
+                            {de ? 'Neu laden' : 'Reload game'}
                         </Button>
+                        <a className="block p-3 underline" href="/">{de ? 'Startseite' : 'Home'}</a>
                     </Card>
                 </div>
             );

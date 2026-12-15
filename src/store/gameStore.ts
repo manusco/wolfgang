@@ -1,6 +1,8 @@
 import { create } from 'zustand';
 import { GameState } from '../types';
-import { saveSession, loadSession, clearSession } from '../lib/sessionStorage';
+import { saveSession, loadSession, clearSession, GameSession } from '../lib/sessionStorage';
+
+type Seat = Omit<GameSession, 'timestamp' | 'playerId'>;
 
 interface GameStore {
     game: GameState | null;
@@ -11,32 +13,29 @@ interface GameStore {
     isHost: boolean;
     setGame: (game: GameState) => void;
     setPlayerId: (id: string) => void;
-    setSessionData: (data: {
-        roomCode: string;
-        playerName: string;
-        playerAvatar: string;
-        isHost: boolean;
-    }) => void;
-    saveGameSession: () => void;
-    loadGameSession: () => boolean;
+    setSessionData: (data: Seat) => void;
     reset: () => void;
 }
 
-// Load initial session data
 const initialSession = loadSession();
+const empty = { game: null, roomCode: null, playerName: null, playerAvatar: null, isHost: false };
 
 export const useGameStore = create<GameStore>((set, get) => ({
-    game: null,
-    playerId: localStorage.getItem('playerId') || initialSession?.playerId || null,
-    roomCode: initialSession?.roomCode || null,
-    playerName: initialSession?.playerName || null,
-    playerAvatar: initialSession?.playerAvatar || null,
-    isHost: initialSession?.isHost || false,
+    ...empty,
+    ...initialSession,
+    playerId: initialSession?.playerId || localStorage.getItem('playerId'),
 
     setGame: (game) => {
-        set({ game, roomCode: game.id });
-        // Auto-save session when game updates
-        setTimeout(() => get().saveGameSession(), 0);
+        const { playerId, setSessionData } = get();
+        if (!playerId || !game.players[playerId]) return;
+        const player = game.players[playerId];
+        setSessionData({
+            roomCode: game.id,
+            playerName: player.name,
+            playerAvatar: player.avatar,
+            isHost: game.hostId === playerId,
+        });
+        set({ game });
     },
 
     setPlayerId: (id) => {
@@ -45,52 +44,14 @@ export const useGameStore = create<GameStore>((set, get) => ({
     },
 
     setSessionData: (data) => {
-        set({
-            roomCode: data.roomCode,
-            playerName: data.playerName,
-            playerAvatar: data.playerAvatar,
-            isHost: data.isHost,
-        });
-    },
-
-    saveGameSession: () => {
-        const state = get();
-        if (state.playerId && state.roomCode && state.playerName && state.playerAvatar) {
-            saveSession({
-                roomCode: state.roomCode,
-                playerId: state.playerId,
-                playerName: state.playerName,
-                playerAvatar: state.playerAvatar,
-                isHost: state.isHost,
-            });
-        }
-    },
-
-    loadGameSession: () => {
-        const session = loadSession();
-        if (session) {
-            set({
-                playerId: session.playerId,
-                roomCode: session.roomCode,
-                playerName: session.playerName,
-                playerAvatar: session.playerAvatar,
-                isHost: session.isHost,
-            });
-            // Ensure playerId is also in localStorage
-            localStorage.setItem('playerId', session.playerId);
-            return true;
-        }
-        return false;
+        const { playerId } = get();
+        if (!playerId) return;
+        saveSession({ ...data, playerId });
+        set(data);
     },
 
     reset: () => {
         clearSession();
-        set({
-            game: null,
-            roomCode: null,
-            playerName: null,
-            playerAvatar: null,
-            isHost: false,
-        });
+        set(empty);
     },
 }));

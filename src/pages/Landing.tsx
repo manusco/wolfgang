@@ -1,156 +1,55 @@
-import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '../components/ui/Button';
-import { ConfirmDialog } from '../components/ui/ConfirmDialog';
-import { Moon, Users } from 'lucide-react';
+import { ArrowRight, Moon, Users } from 'lucide-react';
 import { LanguageToggle } from '../components/ui/LanguageToggle';
 import { useLanguageStore } from '../store/languageStore';
 import { useGameStore } from '../store/gameStore';
 import { translations } from '../i18n/translations';
-import { hasActiveSession } from '../lib/sessionStorage';
-import { reconnectToGame } from '../lib/gameService';
 import { HowToPlay } from '../components/ui/HowToPlay';
 
 export function Landing() {
     const navigate = useNavigate();
     const { language } = useLanguageStore();
-    const { roomCode, playerId, isHost, reset } = useGameStore();
+    const { roomCode, playerId, playerAvatar, playerName, isHost } = useGameStore();
     const t = translations[language].landing;
-    const [hasSession, setHasSession] = useState(false);
-    const [showNewGameDialog, setShowNewGameDialog] = useState(false);
-    const [pendingAction, setPendingAction] = useState<'create' | 'join' | null>(null);
-
-    useEffect(() => {
-        setHasSession(hasActiveSession());
-    }, []);
-
-    const handleRejoin = async () => {
-        if (roomCode && playerId) {
-            const result = await reconnectToGame(roomCode, playerId);
-
-            if (result.success && result.game) {
-                // Navigate based on game status
-                if (result.game.status === 'LOBBY') {
-                    navigate(isHost ? '/create' : '/join');
-                } else if (result.game.status === 'GAMEOVER') {
-                    navigate(`/game/${roomCode}`);
-                } else {
-                    navigate(`/game/${roomCode}`);
-                }
-            } else {
-                // Reconnection failed, clear session
-                reset();
-                setHasSession(false);
-            }
-        }
-    };
-
-    const handleCreateGame = () => {
-        if (hasSession) {
-            setPendingAction('create');
-            setShowNewGameDialog(true);
-        } else {
-            navigate('/create');
-        }
-    };
-
-    const handleJoinGame = () => {
-        if (hasSession) {
-            setPendingAction('join');
-            setShowNewGameDialog(true);
-        } else {
-            navigate('/join');
-        }
-    };
-
-    const confirmNewGame = () => {
-        reset();
-        setHasSession(false);
-        setShowNewGameDialog(false);
-
-        if (pendingAction === 'create') {
-            navigate('/create');
-        } else if (pendingAction === 'join') {
-            navigate('/join');
-        }
-        setPendingAction(null);
-    };
+    const de = language === 'de';
+    const resume = roomCode && playerId;
 
     return (
-        <div className="flex-1 flex flex-col items-center justify-center gap-12 animate-in fade-in duration-700 relative">
+        <div className="flex-1 flex flex-col items-center justify-center gap-6 w-full max-w-md mx-auto">
             <LanguageToggle />
-
-            <div className="text-center space-y-4">
-                <div className="inline-block mb-4">
-                    <img src="/logo.png" alt="WolfGang Logo" className="w-32 h-32 object-contain drop-shadow-2xl hover:scale-105 transition-transform duration-300" />
-                </div>
-                <h1 className="text-5xl md:text-7xl font-cinzel font-bold text-transparent bg-clip-text bg-gradient-to-r from-white to-gray-400 drop-shadow-lg">
-                    {t.title}
-                </h1>
-                <p className="text-gray-400 text-lg max-w-md mx-auto font-light">
-                    {t.subtitle}
-                    <br />
-                    {t.description}
-                </p>
-                <p className="text-gray-500 text-sm max-w-lg mx-auto mt-2">
-                    {t.tagline}
-                </p>
+            <div className="text-center space-y-3">
+                <img src="/logo.png" alt="" className="w-24 h-24 mx-auto object-contain drop-shadow-2xl" />
+                <h1 className="text-4xl sm:text-6xl font-cinzel font-bold">{t.title}</h1>
+                <p className="text-lg text-slate-100">{de ? 'Wer am Tisch ist ein Werwolf?' : 'Who at the table is a werewolf?'}</p>
+                <p className="text-sm text-slate-300">{de ? '4 bis 20 Personen · Ein Handy pro Person' : '4 to 20 players · One phone each'}</p>
             </div>
 
-            {/* How to Play - Expandable */}
-            <HowToPlay />
-
-            <div className="flex flex-col gap-4 w-full max-w-xs">
-                {hasSession && (
-                    <Button
-                        size="lg"
-                        onClick={handleRejoin}
-                        className="w-full flex items-center justify-center gap-2 bg-green-600 hover:bg-green-700"
-                    >
-                        <Users className="w-5 h-5" />
-                        {t.rejoinGame}
+            {resume && (
+                <div className="w-full rounded-2xl p-4 bg-emerald-950/60 border border-emerald-200/30 space-y-3">
+                    <p className="text-center break-words">
+                        {playerAvatar} <span translate="no">{playerName}</span> {isHost && '· Host'} · <strong>{roomCode}</strong>
+                    </p>
+                    <Button className="w-full flex items-center justify-center gap-2 bg-emerald-700 hover:bg-emerald-800 shadow-none"
+                        onClick={() => navigate(`/game/${roomCode}`)}>
+                        {t.rejoinGame} <ArrowRight className="w-5 h-5" />
                     </Button>
-                )}
-
-                <Button
-                    size="lg"
-                    onClick={handleCreateGame}
-                    className="w-full flex items-center justify-center gap-2"
-                >
-                    <Moon className="w-5 h-5" />
-                    {t.create}
-                </Button>
-
-                <Button
-                    variant="secondary"
-                    size="lg"
-                    onClick={handleJoinGame}
-                    className="w-full flex items-center justify-center gap-2"
-                >
-                    <Users className="w-5 h-5" />
-                    {t.join}
-                </Button>
-            </div>
-
-            <div className="absolute bottom-6 flex flex-col items-center gap-2">
-                <div className="text-xs text-gray-600 font-mono">
-                    {t.version}
                 </div>
-            </div>
+            )}
 
-            <ConfirmDialog
-                isOpen={showNewGameDialog}
-                title={t.confirmNewGame}
-                message={t.confirmNewGameMessage}
-                confirmLabel={pendingAction === 'create' ? t.create : t.join}
-                cancelLabel="Cancel"
-                onConfirm={confirmNewGame}
-                onCancel={() => {
-                    setShowNewGameDialog(false);
-                    setPendingAction(null);
-                }}
-                variant="danger"
-            />
+            <section className="flex flex-col gap-3 w-full">
+                <p className="text-center text-slate-300 text-sm">
+                    {de ? 'Eine Person erstellt den Raum. Alle anderen geben den Code ein.' : 'One person creates the room. Everyone else enters the code.'}
+                </p>
+                <Button variant={resume ? 'secondary' : 'primary'} onClick={() => navigate('/join')}
+                    className="w-full flex items-center justify-center gap-2">
+                    <Users className="w-5 h-5" />{de ? 'Code eingeben' : 'Enter room code'}
+                </Button>
+                <Button variant="secondary" onClick={() => navigate('/create')} className="w-full flex items-center justify-center gap-2">
+                    <Moon className="w-5 h-5" />{de ? 'Raum erstellen' : 'Create a room'}
+                </Button>
+            </section>
+            <HowToPlay />
         </div>
     );
 }

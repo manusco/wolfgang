@@ -11,8 +11,8 @@ export function HowToPlay() {
     return (
         <div className="max-w-2xl mx-auto mb-8">
             <button
-                onClick={() => setIsOpen(!isOpen)}
-                className="flex items-center justify-center gap-2 text-gray-400 hover:text-white transition-colors mx-auto"
+                aria-expanded={isOpen} onClick={() => setIsOpen(!isOpen)}
+                className="flex items-center justify-center gap-2 min-h-11 text-slate-200 hover:text-white transition-colors mx-auto"
             >
                 <span className="text-sm">{t.landing.howToPlay.trigger}</span>
                 {isOpen ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
@@ -23,25 +23,25 @@ export function HowToPlay() {
                     <div className="bg-white/5 border border-white/10 rounded-lg p-4">
                         <div className="text-3xl mb-2">🎭</div>
                         <h3 className="font-bold mb-2">{t.landing.howToPlay.roles.title}</h3>
-                        <p className="text-sm text-gray-400">{t.landing.howToPlay.roles.description}</p>
+                        <p className="text-sm text-slate-300">{t.landing.howToPlay.roles.description}</p>
                     </div>
 
                     <div className="bg-white/5 border border-white/10 rounded-lg p-4">
                         <div className="text-3xl mb-2">🌙</div>
                         <h3 className="font-bold mb-2">{t.landing.howToPlay.night.title}</h3>
-                        <p className="text-sm text-gray-400">{t.landing.howToPlay.night.description}</p>
+                        <p className="text-sm text-slate-300">{t.landing.howToPlay.night.description}</p>
                     </div>
 
                     <div className="bg-white/5 border border-white/10 rounded-lg p-4">
                         <div className="text-3xl mb-2">☀️</div>
                         <h3 className="font-bold mb-2">{t.landing.howToPlay.day.title}</h3>
-                        <p className="text-sm text-gray-400">{t.landing.howToPlay.day.description}</p>
+                        <p className="text-sm text-slate-300">{t.landing.howToPlay.day.description}</p>
                     </div>
 
                     <div className="bg-white/5 border border-white/10 rounded-lg p-4">
                         <div className="text-3xl mb-2">🏆</div>
                         <h3 className="font-bold mb-2">{t.landing.howToPlay.victory.title}</h3>
-                        <p className="text-sm text-gray-400">{t.landing.howToPlay.victory.description}</p>
+                        <p className="text-sm text-slate-300">{t.landing.howToPlay.victory.description}</p>
                     </div>
                 </div>
             )}

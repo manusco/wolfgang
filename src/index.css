@@ -29,3 +29,23 @@
 ::-webkit-scrollbar-thumb {
     @apply bg-white/10 rounded-full hover:bg-white/20;
 }
+@layer base {
+    :focus-visible {
+        outline: 3px solid #fcd34d;
+        outline-offset: 3px;
+    }
+    main {
+        overflow-wrap: anywhere;
+        padding-bottom: max(1.5rem, env(safe-area-inset-bottom));
+    }
+    button, summary {
+        touch-action: manipulation;
+    }
+    @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after {
+            animation-duration: 0.01ms !important;
+            animation-iteration-count: 1 !important;
+            transition-duration: 0.01ms !important;
+        }
+    }
+}

@@ -16,8 +16,8 @@ export function Legal() {
         <div className="max-w-2xl mx-auto w-full animate-in fade-in duration-500">
             <LanguageToggle />
 
-            <div className="flex items-center gap-4 mb-6">
-                <Button variant="ghost" size="sm" onClick={() => navigate(-1)} className="px-0">
+            <div className="flex items-center gap-3 mb-6 pr-14">
+                <Button variant="ghost" size="sm" aria-label={isDe ? "Zurück" : "Back"} onClick={() => window.history.state?.idx ? navigate(-1) : navigate("/")} className="min-w-11">
                     <ArrowLeft className="w-5 h-5" />
                 </Button>
                 <h1 className="text-2xl font-bold">{t.footerLink}</h1>

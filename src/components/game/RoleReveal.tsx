@@ -1,8 +1,7 @@
-import { useState } from 'react';
-import { motion } from 'framer-motion';
+import { useState, useRef, useEffect } from 'react';
 import { Button } from '../ui/Button';
-import { Card } from '../ui/Card';
-import { Role } from '../../types';
+import type { Role } from '../../types';
+import { useGameStore } from '../../store/gameStore';
 import { useLanguageStore } from '../../store/languageStore';
 import { translations } from '../../i18n/translations';
 
@@ -11,149 +10,62 @@ interface RoleRevealProps {
     avatar: string;
     teammates?: { id: string; name: string; avatar: string }[];
     onContinue: () => void;
+    initiallyRevealed?: boolean;
 }
 
-// Visual identity per role. Names and descriptions come from i18n, not from here.
-const ROLE_VISUALS: Record<Role, { icon: string; color: string; isWolf: boolean }> = {
-    WOLF: { icon: '🐺', color: 'from-red-900 to-red-700', isWolf: true },
-    SEER: { icon: '🔮', color: 'from-purple-900 to-purple-700', isWolf: false },
-    WITCH: { icon: '🧙‍♀️', color: 'from-green-900 to-green-700', isWolf: false },
-    HUNTER: { icon: '🏹', color: 'from-amber-900 to-amber-700', isWolf: false },
-    VILLAGER: { icon: '👨‍🌾', color: 'from-blue-900 to-blue-700', isWolf: false },
-};
+const icons = { WOLF: '🐺', VILLAGER: '🧑‍🌾', WITCH: '🧙‍♀️', SEER: '🔮', HUNTER: '🏹' };
 
-const ROLE_DESCRIPTION_KEY: Record<Role, string> = {
-    WOLF: 'wolfDescription',
-    SEER: 'seerDescription',
-    WITCH: 'witchDescription',
-    HUNTER: 'hunterDescription',
-    VILLAGER: 'villagerDescription',
-};
-
-export function RoleReveal({ role, avatar: _avatar, teammates, onContinue }: RoleRevealProps) {
+export function RoleReveal({ role, avatar, teammates, onContinue, initiallyRevealed = false }: RoleRevealProps) {
     const { language } = useLanguageStore();
+    const mode = useGameStore(state => state.game?.mode);
     const t = translations[language];
-    const rr = t.roleReveal as Record<string, string>;
-    const [isRevealed, setIsRevealed] = useState(false);
+    const de = language === 'de';
+    const [revealed, setRevealed] = useState(initiallyRevealed);
+    const dialog = useRef<HTMLDialogElement>(null);
+    const wolf = role === 'WOLF';
+    const oneShot = mode === 'ONE_SHOT_SEER';
+    const goal = wolf ? oneShot ? (de ? 'Überlebe drei Abstimmungen. Nachts greifst du nicht an.' :
+        'Survive three votes. You cannot attack at night.') :
+        (de ? 'Wähle nachts ein Opfer. Lenke tagsüber den Verdacht von dir ab. Dein Rudel gewinnt, wenn es mindestens so groß ist wie das übrige Dorf.' :
+            'Pick a victim at night. Deflect suspicion by day. Your pack wins when it matches or outnumbers the village.') :
+        (de ? 'Findet alle Wölfe und wählt sie tagsüber ab.' : 'Find all the wolves and vote them out by day.');
+    const ability = {
+        WOLF: '',
+        VILLAGER: de ? 'Hör gut zu. Frage nach Widersprüchen.' : 'Listen closely. Ask about conflicting stories.',
+        WITCH: de ? 'Blockiere einmal den Wolfsangriff und vergifte einmal eine Person. Höchstens ein Trank pro Nacht.' :
+            'Block one wolf attack and poison one player per game. Use at most one potion each night.',
+        SEER: oneShot ? (de ? 'Du kannst einmal im Spiel eine Person prüfen.' : 'Check one player once in the entire game.') :
+            (de ? 'Prüfe jede Nacht, ob eine Person ein Wolf ist.' : 'Each night, check whether one player is a wolf.'),
+        HUNTER: t.roleReveal.hunterDescription,
+    }[role];
 
-    const visuals = ROLE_VISUALS[role];
-    const roleName = t.roles[role as keyof typeof t.roles];
-    const roleDescription = rr[ROLE_DESCRIPTION_KEY[role]];
-    const teamName = visuals.isWolf ? t.roleReveal.teamWerewolves : t.roleReveal.teamVillage;
+    useEffect(() => {
+        const node = dialog.current;
+        if (node?.showModal) node.showModal();
+        else node?.setAttribute('open', '');
+        const hide = () => { if (document.hidden) setRevealed(false); };
+        document.addEventListener('visibilitychange', hide);
+        return () => {
+            document.removeEventListener('visibilitychange', hide);
+            node?.close?.();
+        };
+    }, []);
 
-    return (
-        <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            className="fixed inset-0 bg-black/90 backdrop-blur-sm flex items-center justify-center z-50 p-4"
-        >
-            <Card className="max-w-md w-full">
-                <div className="text-center space-y-6">
-                    {/* Title */}
-                    <motion.div
-                        initial={{ y: -20, opacity: 0 }}
-                        animate={{ y: 0, opacity: 1 }}
-                        transition={{ delay: 0.2 }}
-                    >
-                        <h2 className="text-2xl font-bold mb-2">{t.roleReveal.yourRole}</h2>
-                        <p className="text-sm text-gray-400">{t.roleReveal.privateInfo}</p>
-                    </motion.div>
-
-                    {/* Role Card with Flip Animation */}
-                    <motion.div
-                        initial={{ rotateY: 0 }}
-                        animate={{ rotateY: isRevealed ? 0 : 180 }}
-                        transition={{ duration: 0.8, ease: "easeInOut" }}
-                        onAnimationComplete={() => !isRevealed && setIsRevealed(true)}
-                        className="relative"
-                        style={{ transformStyle: 'preserve-3d' }}
-                    >
-                        <div
-                            className={`relative rounded-xl p-8 bg-gradient-to-br ${visuals.color} border-2 border-white/20`}
-                            style={{ backfaceVisibility: 'hidden' }}
-                        >
-                            {/* Avatar */}
-                            <motion.div
-                                initial={{ scale: 0 }}
-                                animate={{ scale: 1 }}
-                                transition={{ delay: 0.9, type: 'spring', stiffness: 200 }}
-                                className="text-7xl mb-4"
-                            >
-                                {visuals.icon}
-                            </motion.div>
-
-                            {/* Role Name */}
-                            <motion.h3
-                                initial={{ y: 20, opacity: 0 }}
-                                animate={{ y: 0, opacity: 1 }}
-                                transition={{ delay: 1.0 }}
-                                className="text-3xl font-bold mb-2"
-                            >
-                                {roleName}
-                            </motion.h3>
-
-                            {/* Team Badge */}
-                            <motion.div
-                                initial={{ scale: 0 }}
-                                animate={{ scale: 1 }}
-                                transition={{ delay: 1.1 }}
-                                className={`inline-block px-4 py-1 rounded-full text-xs font-bold mb-4 ${role === 'WOLF' ? 'bg-blood-red/30 text-blood-red' : 'bg-blue-500/30 text-blue-300'
-                                    }`}
-                            >
-                                {t.roleReveal.team}: {teamName}
-                            </motion.div>
-
-                            {/* Description */}
-                            <motion.p
-                                initial={{ y: 20, opacity: 0 }}
-                                animate={{ y: 0, opacity: 1 }}
-                                transition={{ delay: 1.2 }}
-                                className="text-sm text-gray-200 leading-relaxed"
-                            >
-                                {roleDescription}
-                            </motion.p>
-                        </div>
-                    </motion.div>
-
-                    {/* Teammates (Werewolves only) */}
-                    {teammates && teammates.length > 0 && (
-                        <motion.div
-                            initial={{ y: 20, opacity: 0 }}
-                            animate={{ y: 0, opacity: 1 }}
-                            transition={{ delay: 1.3 }}
-                            className="p-4 bg-blood-red/10 rounded-lg border border-blood-red/20"
-                        >
-                            <p className="text-sm text-gray-400 mb-3">{t.roleReveal.yourPack}</p>
-                            <div className="flex flex-wrap gap-3 justify-center">
-                                {teammates.map(teammate => (
-                                    <div
-                                        key={teammate.id}
-                                        className="flex items-center gap-2 px-3 py-2 bg-blood-red/20 rounded-lg border border-blood-red/30"
-                                    >
-                                        <span className="text-2xl">{teammate.avatar}</span>
-                                        <span className="text-sm font-medium text-blood-red" translate="no">{teammate.name}</span>
-                                    </div>
-                                ))}
-                            </div>
-                        </motion.div>
-                    )}
-
-                    {/* Continue Button */}
-                    <motion.div
-                        initial={{ y: 20, opacity: 0 }}
-                        animate={{ y: 0, opacity: 1 }}
-                        transition={{ delay: 1.4 }}
-                    >
-                        <Button
-                            onClick={onContinue}
-                            size="lg"
-                            className="w-full"
-                        >
-                            {t.roleReveal.understood}
-                        </Button>
-                    </motion.div>
-                </div>
-            </Card>
-        </motion.div>
-    );
+    return <dialog ref={dialog} aria-labelledby="role-title" onCancel={onContinue}
+        className="m-auto w-[calc(100%-2rem)] max-w-md max-h-[90dvh] rounded-2xl bg-deep-purple p-5 text-white text-center backdrop:bg-black/95 border border-white/15">
+        <h2 id="role-title" className="text-xl font-bold">{t.roleReveal.yourRole}</h2>
+        <p className="text-sm text-slate-300 mt-2 mb-5">{t.roleReveal.privateInfo}</p>
+        {revealed ? <div className="space-y-4">
+            <div className="text-6xl" aria-hidden>{icons[role]}</div>
+            <h3 className="text-3xl font-bold">{t.roles[role]}</h3>
+            <p className={wolf ? 'text-red-200' : 'text-blue-200'}>{t.roleReveal.team} · {wolf ? t.roleReveal.teamWerewolves : t.roleReveal.teamVillage}</p>
+            <p>{goal}</p>
+            {ability && <p>{ability}</p>}
+            {wolf && !!teammates?.length && <p className="[overflow-wrap:anywhere]">{t.roleReveal.yourPack} · <span translate="no">{teammates.map(p => p.name).join(', ')}</span></p>}
+            <Button className="w-full" onClick={onContinue}>{de ? 'Rolle verbergen und weiter' : 'Hide role and continue'}</Button>
+        </div> : <>
+            <div className="mb-5 text-5xl" aria-hidden>{avatar}</div>
+            <Button className="w-full" onClick={() => setRevealed(true)}>{de ? 'Meine Rolle aufdecken' : 'Reveal my role'}</Button>
+        </>}
+    </dialog>;
 }

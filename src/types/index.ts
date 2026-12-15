@@ -13,6 +13,10 @@ export type Player = {
 };
 
 export type NightActions = {
+  ready?: Record<string, boolean>;
+  readySince?: number;
+  predictions?: Record<string, string>;
+  recap?: { phase: 'DAY' | 'NIGHT'; eliminated: string[]; tied: boolean };
   wolfVotes: Record<string, string>; // voterId -> targetId
   witchHealUsed: boolean;
   witchPoisonUsed: boolean;
@@ -30,7 +34,7 @@ export type GameState = {
   players: Record<string, Player>;
   nightActions: NightActions;
   dayVotes: Record<string, string>; // voterId -> targetId
-  hunterDeath: { hunterId: string; targetId: string | null } | null; // Track hunter death for revenge phase
+  hunterDeath: { hunterId: string; targetId: string | null; from?: 'DAY' | 'NIGHT' } | null;
   winner: 'VILLAGERS' | 'WEREWOLVES' | null;
   accusedPlayerId?: string; // For THE_ACCUSED mode
   dayCount: number; // Track number of days passed
