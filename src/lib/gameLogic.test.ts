@@ -261,11 +261,13 @@ describe('gameLogic - checkWinCondition', () => {
         expect(checkWinCondition(players, 'ONE_SHOT_SEER', 3)).toBe('WEREWOLVES');
     });
 
-    it('should NOT declare ONE_SHOT_SEER winner before Day 3', () => {
+    it('ends a forced One Shot Seer standoff before Day 3, but keeps a winnable vote open', () => {
         const players: Record<string, Player> = {
             '1': createPlayer('1', 'VILLAGER', true),
             '2': createPlayer('2', 'WOLF', true)
         };
+        expect(checkWinCondition(players, 'ONE_SHOT_SEER', 2)).toBe('WEREWOLVES');
+        players['3'] = createPlayer('3', 'SEER', true);
         expect(checkWinCondition(players, 'ONE_SHOT_SEER', 2)).toBeNull();
     });
 });

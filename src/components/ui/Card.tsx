@@ -14,8 +14,8 @@ export function Card({ className, children, ...props }: CardProps) {
     return (
         <div
             className={cn(
-                'bg-deep-purple/80 backdrop-blur-md border border-white/5 rounded-xl p-6',
-                'shadow-xl shadow-black/50',
+                'bg-[#101d30]/95 border border-slate-400/25 rounded-2xl p-5',
+                'shadow-xl shadow-black/25',
                 className
             )}
             {...props}

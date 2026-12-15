@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 420">
+  <defs>
+    <g id="fir">
+      <path d="M0 0-11 24l6-3-14 24 11-4-18 25 13-4-18 26 19-6-21 27 30-7v18h6v-18l30 7-21-27 19 6-18-26 13 4L8 41l11 4L5 21l6 3Z"/>
+    </g>
+    <g id="grove">
+      <use href="#fir" transform="translate(0 60) scale(.5)"/>
+      <use href="#fir" transform="translate(22 16) scale(.87)"/>
+      <use href="#fir" transform="translate(45 32) scale(.76)"/>
+      <use href="#fir" transform="translate(59 8) scale(.95)"/>
+      <use href="#fir" transform="translate(90 56) scale(.6)"/>
+      <use href="#fir" transform="translate(111 32) scale(.8)"/>
+    </g>
+    <g id="house">
+      <path d="M0 29 24 0l11 14V6h6v15l7 8h-5v21H4V29Z" fill="#0b1626"/>
+      <path d="m6 25 18-21 17 21-17-16Z" fill="#495470"/>
+      <path fill="#ffce78" d="M12 30h5v7h-5zm17 0h5v7h-5zm-8-12h5v6h-5z"/>
+    </g>
+    <pattern id="woods" width="115" height="120" patternUnits="userSpaceOnUse"><use href="#grove" fill="#112239"/></pattern>
+  </defs>
+  <path fill="#334862" d="M0 72 94 98l100-62 47 28 39-12 77 57 112-66 48 32 30-14 43 23 93-57 61 39 15-6 97 55 98-47 41 13 73-64 132 66v246H0Z"/>
+  <path fill="#8190a3" opacity=".42" d="m117 84 77-48 47 28-45-16-15 17 3-13Zm293-6 59-35 48 32-43-19-20 19 7-20Zm185 4 88-55 61 39-60-26-10 14-1-12Zm400-1 73-64 57 29-56-15-19 27 1-15Z"/>
+  <path fill="#22364d" d="M0 79 160 148l60-8 84 27 81-40 44 12 78-23 74 28 53-18 82 20 85-24 47 14 122-30 78 9 152-76v318H0Z"/>
+  <path fill="url(#woods)" d="M0 120h1200v120H0Z"/>
+  <path fill="#112239" d="m0 184 300 31 200-8 131 15 152-21 127 17 290-50v247H0Z"/>
+  <g fill="#0b1626">
+    <use href="#grove" transform="translate(12 92) scale(1.7)"/>
+    <use href="#grove" transform="translate(187 143) scale(1.25)"/>
+    <use href="#grove" transform="translate(320 195) scale(.85)"/>
+    <use href="#grove" transform="translate(782 142) scale(1.28)"/>
+    <use href="#grove" transform="translate(1010 43) scale(2)"/>
+    <path d="M0 245q174-41 352 22t300-13 259-20 289-48v234H0Z"/>
+    <path d="M714 256v-76h-5l16-62 16 62h-5v76Z"/>
+  </g>
+  <path fill="#ffd990" d="M722 185h6v12h-6Z"/>
+  <use href="#house" x="669" y="214"/>
+  <use href="#house" transform="translate(737 203) scale(.9)"/>
+  <use href="#house" transform="translate(610 235) scale(1.1)"/>
+  <use href="#house" transform="translate(445 247) scale(.83)"/>
+  <use href="#house" transform="translate(386 219) scale(1.22)"/>
+  <g fill="#070f1c">
+    <path d="M0 242q184-56 427 45t419-33 354-39v205H0Z"/>
+    <use href="#grove" transform="translate(-10 16) scale(2.8)"/>
+    <use href="#fir" transform="translate(315 95) scale(2.25)"/>
+    <use href="#grove" transform="translate(856 85) scale(1.86)"/>
+    <use href="#fir" transform="translate(1100 5) scale(3.1)"/>
+  </g>
+</svg>

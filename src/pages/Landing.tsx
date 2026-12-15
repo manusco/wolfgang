@@ -1,54 +1,70 @@
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { ArrowRight, Plus, Smartphone, Users } from 'lucide-react';
 import { Button } from '../components/ui/Button';
-import { ArrowRight, Moon, Users } from 'lucide-react';
+import { Card } from '../components/ui/Card';
+import { Input } from '../components/ui/Input';
 import { LanguageToggle } from '../components/ui/LanguageToggle';
+import { HowToPlay } from '../components/ui/HowToPlay';
 import { useLanguageStore } from '../store/languageStore';
 import { useGameStore } from '../store/gameStore';
 import { translations } from '../i18n/translations';
-import { HowToPlay } from '../components/ui/HowToPlay';
 
 export function Landing() {
     const navigate = useNavigate();
     const { language } = useLanguageStore();
     const { roomCode, playerId, playerAvatar, playerName, isHost } = useGameStore();
-    const t = translations[language].landing;
+    const t = translations[language];
     const de = language === 'de';
     const resume = roomCode && playerId;
+    const [code, setCode] = useState('');
+    const invalid = code.length === 4 && !/^[A-HJ-NP-Z]{4}$/.test(code);
 
     return (
-        <div className="flex-1 flex flex-col items-center justify-center gap-6 w-full max-w-md mx-auto">
+        <div className="flex-1 flex flex-col items-center justify-center gap-5 w-full max-w-sm mx-auto">
             <LanguageToggle />
-            <div className="text-center space-y-3">
-                <img src="/logo.png" alt="" className="w-24 h-24 mx-auto object-contain drop-shadow-2xl" />
-                <h1 className="text-4xl sm:text-6xl font-cinzel font-bold">{t.title}</h1>
-                <p className="text-lg text-slate-100">{de ? 'Wer am Tisch ist ein Werwolf?' : 'Who at the table is a werewolf?'}</p>
-                <p className="text-sm text-slate-300">{de ? '4 bis 20 Personen · Ein Handy pro Person' : '4 to 20 players · One phone each'}</p>
-            </div>
-
-            {resume && (
-                <div className="w-full rounded-2xl p-4 bg-emerald-950/60 border border-emerald-200/30 space-y-3">
-                    <p className="text-center break-words">
-                        {playerAvatar} <span translate="no">{playerName}</span> {isHost && '· Host'} · <strong>{roomCode}</strong>
-                    </p>
-                    <Button className="w-full flex items-center justify-center gap-2 bg-emerald-700 hover:bg-emerald-800 shadow-none"
-                        onClick={() => navigate(`/game/${roomCode}`)}>
-                        {t.rejoinGame} <ArrowRight className="w-5 h-5" />
-                    </Button>
-                </div>
-            )}
-
-            <section className="flex flex-col gap-3 w-full">
-                <p className="text-center text-slate-300 text-sm">
-                    {de ? 'Eine Person erstellt den Raum. Alle anderen geben den Code ein.' : 'One person creates the room. Everyone else enters the code.'}
+            <header className="text-center space-y-2">
+                <img src="/crest.svg" alt="" width="96" height="96" className="mx-auto drop-shadow-lg" />
+                <h1 className="text-4xl sm:text-5xl font-cinzel font-bold">{t.landing.title}</h1>
+                <p className="text-lg font-medium">{de ? 'Wer am Tisch ist ein Werwolf?' : 'Who at the table is a werewolf?'}</p>
+                <p className="flex items-center justify-center gap-2 text-sm text-slate-200">
+                    <Users size={16} aria-hidden />{de ? '4 bis 20 Personen' : '4 to 20 players'}
+                    <Smartphone size={16} className="ml-1" aria-hidden />{de ? 'Je ein Handy' : 'One phone each'}
                 </p>
-                <Button variant={resume ? 'secondary' : 'primary'} onClick={() => navigate('/join')}
-                    className="w-full flex items-center justify-center gap-2">
-                    <Users className="w-5 h-5" />{de ? 'Code eingeben' : 'Enter room code'}
+            </header>
+            {resume && <Card className="w-full space-y-3 p-4">
+                <p className="flex items-center justify-between gap-3">
+                    <span className="min-w-0 break-words">{playerAvatar} <span translate="no">{playerName}</span>{isHost && ' · Host'}</span>
+                    <strong translate="no" className="tracking-widest font-mono text-amber-200">{roomCode}</strong>
+                </p>
+                <Button className="w-full flex items-center justify-center gap-2" onClick={() => navigate('/game/' + roomCode)}>
+                    {t.landing.rejoinGame} <ArrowRight size={18} aria-hidden />
                 </Button>
-                <Button variant="secondary" onClick={() => navigate('/create')} className="w-full flex items-center justify-center gap-2">
-                    <Moon className="w-5 h-5" />{de ? 'Raum erstellen' : 'Create a room'}
-                </Button>
-            </section>
+            </Card>}
+            <Card className="w-full space-y-4 p-4 sm:p-5">
+                <form className="space-y-2" onSubmit={event => {
+                    event.preventDefault();
+                    if (code.length === 4 && !invalid) navigate('/join?code=' + code);
+                }}>
+                    <label className="eyebrow block" htmlFor="home-code">{de ? 'Code vom Host' : 'Code from your host'}</label>
+                    <div className="flex gap-2">
+                        <Input id="home-code" placeholder="ABCD" value={code} autoComplete="off" autoCapitalize="characters"
+                            spellCheck={false} enterKeyHint="go" aria-invalid={invalid}
+                            className="text-center font-mono font-bold text-xl tracking-[0.22em] px-2"
+                            onChange={event => setCode(event.target.value.toUpperCase().replace(/\s/g, '').slice(0, 4))} />
+                        <Button type="submit" className="px-4 shrink-0" variant={resume ? 'secondary' : 'primary'} disabled={code.length !== 4 || invalid}>
+                            {t.lobby.join}
+                        </Button>
+                    </div>
+                    {invalid && <p role="alert" className="text-sm text-rose-200">{de ? 'Vier Buchstaben ohne I und O.' : 'Use four letters, excluding I and O.'}</p>}
+                </form>
+                <div className="border-t border-white/15 pt-4">
+                    <Button variant="secondary" onClick={() => navigate('/create')} className="w-full flex items-center justify-center gap-2">
+                        <Plus size={18} aria-hidden />{de ? 'Raum erstellen' : 'Create a room'}
+                    </Button>
+                    <p className="mt-2 text-center text-sm text-slate-300">{de ? 'Eine Person erstellt den Raum und teilt den Code.' : 'One person creates the room and shares the code.'}</p>
+                </div>
+            </Card>
             <HowToPlay />
         </div>
     );

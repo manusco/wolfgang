@@ -49,3 +49,87 @@
         }
     }
 }
+
+@layer components {
+    .eyebrow {
+        @apply text-xs font-semibold uppercase tracking-[.15em] text-amber-200;
+    }
+    .sky {
+        min-height: 100svh;
+        background: #070f1c;
+        color: #f7f5ee;
+        isolation: isolate;
+        --horizon: #54708b;
+        --zenith: #0a1427;
+    }
+    .sky.dawn {
+        --horizon: #bf7759;
+        --zenith: #221e32;
+    }
+    .scenery {
+        position: fixed;
+        inset: 0;
+        z-index: -1;
+        overflow: hidden;
+        pointer-events: none;
+        background: linear-gradient(var(--zenith), #16283f 47%, var(--horizon) 76%, #070f1c 91%);
+    }
+    .sun {
+        position: absolute;
+        width: clamp(52px, 8vw, 128px);
+        aspect-ratio: 1;
+        left: 75%;
+        bottom: 30%;
+        border-radius: 50%;
+        background: #e6ecff;
+        box-shadow: 0 0 65px 15px #aeceff45;
+    }
+    .dawn .sun {
+        background: #ffda99;
+        box-shadow: 0 0 90px 40px #ffb15e4a;
+    }
+    .village {
+        position: absolute;
+        inset: auto 0 0;
+        height: clamp(240px, 39vh, 500px);
+        background: url('/village.svg') center bottom / cover no-repeat;
+    }
+    .stars {
+        height: 75%;
+        opacity: .58;
+        background-image: radial-gradient(circle, #ffedc5 1px, transparent 1.4px),
+            radial-gradient(circle, #b3dbff 0.8px, transparent 1.2px),
+            radial-gradient(circle, #d2e8ff 0.6px, transparent 1px);
+        background-size: 173px 199px, 91px 113px, 47px 83px;
+        mask-image: linear-gradient(black, transparent);
+    }
+    .dawn .stars { opacity: .18; }
+    .sky main::before {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        content: '';
+        z-index: -1;
+        background: linear-gradient(90deg, transparent, #070f1c70 40% 60%, transparent);
+    }
+    .sky progress {
+        appearance: none;
+        overflow: hidden;
+        border-radius: 999px;
+        background: #30425a;
+    }
+    .sky progress::-webkit-progress-bar { background: #30425a; }
+    .sky progress::-webkit-progress-value { background: #fcd477; border-radius: 999px; }
+    .sky progress::-moz-progress-bar { background: #fcd477; }
+    .sky summary { min-height: 44px; }
+    .sky dialog { box-shadow: 0 20px 70px #0009; }
+    .phase-content { animation: arrive 220ms ease-out both; }
+    @keyframes arrive {
+        from { opacity: .9; transform: translateY(5px); }
+        to { opacity: 1; transform: none; }
+    }
+    @media (max-width: 640px) {
+        .sun { left: 83%; bottom: 31%; }
+        .sky main::before { background: linear-gradient(transparent 25%, #070f1c85 69%, #070f1c30); }
+    }
+}

@@ -1,50 +1,35 @@
-import { useState } from 'react';
-import { ChevronDown, ChevronUp } from 'lucide-react';
+import { ChevronDown, Eye, Moon, Sun, Trophy } from 'lucide-react';
 import { useLanguageStore } from '../../store/languageStore';
 import { translations } from '../../i18n/translations';
+import { Card } from './Card';
 
 export function HowToPlay() {
-    const [isOpen, setIsOpen] = useState(false);
     const { language } = useLanguageStore();
-    const t = translations[language];
-
+    const t = translations[language].landing.howToPlay;
+    const steps = [
+        { icon: Eye, ...t.roles },
+        { icon: Moon, title: t.night.title, description: language === 'de'
+            ? 'Seid still und folgt den Hinweisen auf eurem Handy. Zu viert bestimmt der Wolf in der ersten Nacht, wer zuerst spricht. Niemand stirbt. Danach jagt der Wolf wie in größeren Runden.'
+            : 'Stay quiet and follow your phone. With four players, the wolf picks who speaks first on the opening night. Everyone survives. After that the wolf hunts as in larger groups.' },
+        { icon: Sun, ...t.day },
+        { icon: Trophy, ...t.victory },
+    ];
     return (
-        <div className="max-w-2xl mx-auto mb-8">
-            <button
-                aria-expanded={isOpen} onClick={() => setIsOpen(!isOpen)}
-                className="flex items-center justify-center gap-2 min-h-11 text-slate-200 hover:text-white transition-colors mx-auto"
-            >
-                <span className="text-sm">{t.landing.howToPlay.trigger}</span>
-                {isOpen ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
-            </button>
-
-            {isOpen && (
-                <div className="mt-6 grid grid-cols-1 md:grid-cols-2 gap-4 animate-in fade-in slide-in-from-top-4 duration-300">
-                    <div className="bg-white/5 border border-white/10 rounded-lg p-4">
-                        <div className="text-3xl mb-2">🎭</div>
-                        <h3 className="font-bold mb-2">{t.landing.howToPlay.roles.title}</h3>
-                        <p className="text-sm text-slate-300">{t.landing.howToPlay.roles.description}</p>
-                    </div>
-
-                    <div className="bg-white/5 border border-white/10 rounded-lg p-4">
-                        <div className="text-3xl mb-2">🌙</div>
-                        <h3 className="font-bold mb-2">{t.landing.howToPlay.night.title}</h3>
-                        <p className="text-sm text-slate-300">{t.landing.howToPlay.night.description}</p>
-                    </div>
-
-                    <div className="bg-white/5 border border-white/10 rounded-lg p-4">
-                        <div className="text-3xl mb-2">☀️</div>
-                        <h3 className="font-bold mb-2">{t.landing.howToPlay.day.title}</h3>
-                        <p className="text-sm text-slate-300">{t.landing.howToPlay.day.description}</p>
-                    </div>
-
-                    <div className="bg-white/5 border border-white/10 rounded-lg p-4">
-                        <div className="text-3xl mb-2">🏆</div>
-                        <h3 className="font-bold mb-2">{t.landing.howToPlay.victory.title}</h3>
-                        <p className="text-sm text-slate-300">{t.landing.howToPlay.victory.description}</p>
-                    </div>
-                </div>
-            )}
-        </div>
+        <details className="w-full group">
+            <summary className="flex items-center justify-center gap-2 min-h-11 cursor-pointer text-sm font-medium text-slate-100">
+                {t.trigger}<ChevronDown aria-hidden className="shrink-0 group-open:rotate-180" size={18} />
+            </summary>
+            <Card className="mt-2 space-y-4">
+                {steps.map(({ icon: Icon, title, description }) => (
+                    <section className="flex gap-3" key={title}>
+                        <Icon className="mt-1 shrink-0 text-amber-200" size={19} aria-hidden />
+                        <div>
+                            <h2 className="font-bold">{title}</h2>
+                            <p className="text-sm text-slate-200 mt-1 leading-relaxed">{description}</p>
+                        </div>
+                    </section>
+                ))}
+            </Card>
+        </details>
     );
 }

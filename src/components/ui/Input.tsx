@@ -13,7 +13,7 @@ interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
 export function Input({ className, label, ...props }: InputProps) {
     const inputId = useId();
     return (
-        <div className="flex flex-col gap-2 w-full">
+        <div className="flex flex-col gap-2 w-full min-w-0">
             {label && (
                 <label htmlFor={props.id ?? inputId} className="text-sm font-medium text-slate-200">
                     {label}
@@ -21,9 +21,9 @@ export function Input({ className, label, ...props }: InputProps) {
             )}
             <input id={inputId}
                 className={cn(
-                    'bg-midnight-blue/50 border border-white/10 rounded-lg px-4 py-3 text-white placeholder:text-slate-400',
+                    'min-w-0 w-full bg-slate-950/60 border border-white/25 rounded-xl px-4 py-3 text-white placeholder:text-slate-400',
                     'focus:outline-none focus:border-amber-300 focus:ring-1 focus:ring-amber-300',
-                    'transition-all duration-200',
+                    'transition-colors duration-150',
                     className
                 )}
                 {...props}

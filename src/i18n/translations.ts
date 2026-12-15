@@ -23,7 +23,7 @@ export const translations = {
                 },
                 day: {
                     title: "Tag",
-                    description: "Sprecht miteinander und stimmt geheim ab. Wer die meisten Stimmen hat, scheidet aus. Bei Gleichstand bleiben alle.",
+                    description: "Sprecht miteinander und stimmt geheim ab. Wer die meisten Stimmen hat, scheidet aus.",
                 },
                 victory: {
                     title: "Sieg",
@@ -126,8 +126,8 @@ export const translations = {
             processing: "Verarbeite...",
             night: "Nacht",
             day: "Tag",
-            villagersWin: "👥 Dorf gewinnt!",
-            wolvesWin: "🐺 Werwölfe gewinnen!",
+            villagersWin: "Dorf gewinnt!",
+            wolvesWin: "Werwölfe gewinnen!",
             hunterRevenge: "Der Jäger schießt zurück!",
             hunterShoot: "Jäger, wähle dein Ziel!",
             votes: "Abstimmungen",
@@ -288,7 +288,7 @@ export const translations = {
                 },
                 day: {
                     title: "Day",
-                    description: "Talk face to face, then vote in secret. The person with the most votes is out. A tie keeps everyone in.",
+                    description: "Talk face to face, then vote in secret. The person with the most votes is out.",
                 },
                 victory: {
                     title: "Victory",
@@ -391,8 +391,8 @@ export const translations = {
             processing: "Processing...",
             night: "Night",
             day: "Day",
-            villagersWin: "👥 Villagers Win!",
-            wolvesWin: "🐺 Werewolves Win!",
+            villagersWin: "Villagers Win!",
+            wolvesWin: "Werewolves Win!",
             hunterRevenge: "The Hunter shoots back!",
             hunterShoot: "Hunter, choose your target!",
             votes: "Votes",

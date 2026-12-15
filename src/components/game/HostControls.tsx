@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { useGameStore } from '../../store/gameStore';
 import { useLanguageStore } from '../../store/languageStore';
 import { translations } from '../../i18n/translations';
-import { play } from '../../lib/phaseService';
+import { everyoneVoted, play } from '../../lib/phaseService';
 import { Card } from '../ui/Card';
 import { Button } from '../ui/Button';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
@@ -14,7 +14,7 @@ export function HostControls() {
     const { game, playerId } = useGameStore();
     if (!game || !playerId || !game.players[playerId] || !game.phaseEndTime ||
         game.status === 'LOBBY' || game.status === 'GAMEOVER') return null;
-    return <PhaseControls key={game.phaseEndTime} game={game} id={playerId} />;
+    return <PhaseControls key={game.phaseEndTime + (game.nightActions.defense ? '-jury' : '')} game={game} id={playerId} />;
 }
 
 function PhaseControls({ game, id }: { game: GameState; id: string }) {
@@ -27,7 +27,7 @@ function PhaseControls({ game, id }: { game: GameState; id: string }) {
     const lock = useRef(false);
     const host = game.hostId === id;
     const discussing = useDiscussion(game) > 0;
-    const complete = game.status === 'DAY' && Object.values(game.players).every(p => !p.isAlive || game.dayVotes[p.id]);
+    const complete = everyoneVoted(game);
     const advance = useCallback(async () => {
         if (lock.current) return;
         lock.current = true;
@@ -49,7 +49,7 @@ function PhaseControls({ game, id }: { game: GameState; id: string }) {
     useEffect(() => {
         if (busy) return;
         const fallback = host ? 0 : 1800 + Object.keys(game.players).sort().indexOf(id) * 250;
-        const wait = failed ? 6000 : complete && host ? 1200 : Math.max(0, game.phaseEndTime - Date.now() + fallback);
+        const wait = failed ? 6000 : complete ? 1200 + fallback : Math.max(0, game.phaseEndTime - Date.now() + fallback);
         const timeout = window.setTimeout(advance, wait);
         return () => clearTimeout(timeout);
     }, [game, host, id, advance, failed, busy, complete]);
@@ -69,7 +69,7 @@ function PhaseControls({ game, id }: { game: GameState; id: string }) {
             </> : <p>{de ? 'Warte auf die Wahl des Jägers. Danach geht es automatisch weiter.' :
                 'Wait for the Hunter to choose. The game continues automatically.'}</p>}
         </Card>}
-        {host && !hunter && !complete && !discussing && <>
+        {host && !hunter && !complete && !discussing && !game.nightActions.defense && <>
             <details className="border-t border-white/10 pt-3 text-sm text-slate-300">
                 <summary className="cursor-pointer py-3">{de ? 'Spielleitung' : 'Host options'}</summary>
                 <p>{de ? 'Der Wechsel läuft automatisch.' : 'Phases change automatically.'}</p>

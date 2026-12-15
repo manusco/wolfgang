@@ -3,6 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useGameStore } from '../store/gameStore';
 import { useRoom } from '../lib/useRoom';
 import { WaitingRoom } from './Lobby';
+import { Journal } from '../components/game/Journal';
 import { RoundTable } from '../components/RoundTable';
 import { Card } from '../components/ui/Card';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
@@ -27,6 +28,13 @@ export function Game() {
     const [showLeaveDialog, setShowLeaveDialog] = useState(false);
     const [showRoleReveal, setShowRoleReveal] = useState(false);
 
+    const [last, setLast] = useState<typeof game>(null);
+    useEffect(() => {
+        if (game?.status === 'GAMEOVER') setLast(game);
+        else if (game && game.status !== 'LOBBY') setLast(null);
+    }, [game]);
+
+    const defending = !!game?.nightActions.defense;
     const [seen, setSeen] = useState(false);
     useEffect(() => {
         setSeen(false);
@@ -37,7 +45,7 @@ export function Game() {
         window.scrollTo(0, 0);
         setShowLeaveDialog(false);
         setShowRoleReveal(false);
-    }, [game?.status, game?.phaseEndTime]);
+    }, [game?.status, game?.phaseEndTime, defending]);
 
     const handleRoleRevealContinue = () => {
         setSeen(true);
@@ -72,51 +80,79 @@ export function Game() {
 
     const currentPlayer = playerId ? game.players[playerId] : null;
 
-    if (game.status === 'LOBBY') return <WaitingRoom game={game} />;
+    if (game.status === 'LOBBY') return <div className="w-full space-y-3">
+        {last && last.id === game.id && playerId && last.players[playerId] &&
+            <details className="max-w-md mx-auto rounded-xl bg-slate-950/75">
+                <summary className="cursor-pointer p-3 text-sm text-amber-200">{language === 'de' ? 'Letztes Ergebnis ansehen' : 'Review last result'}</summary>
+                <RoundTable game={last} player={last.players[playerId]} archived reveal={() => {}} seen />
+            </details>}
+        <WaitingRoom game={game} />
+    </div>;
 
     if (!currentPlayer) return null;
     const de = language === 'de';
-    const [modeName, rules] = modes(language)[game.mode];
+    const [modeName, rules] = modes(language, Object.keys(game.players).length)[game.mode];
     const night = game.status === 'NIGHT';
     const over = game.status === 'GAMEOVER';
     const preparing = !over && !game.phaseEndTime && !!game.nightActions.readySince;
     const hidden = game.mode === 'SURVIVAL_SPRINT';
     const reveal = () => setShowRoleReveal(true);
-
+    const dayFirst = game.mode === 'SURVIVAL_SPRINT' || game.mode === 'THE_ACCUSED';
+    const turn = Math.max(1, game.dayCount + (night && !dayFirst ? 1 : 0));
+    const survivors = Object.values(game.players).filter(p => p.isAlive).length;
+    const hunter = game.status === 'HUNTER_REVENGE';
+    const active = !preparing && !over;
     return (
-        <div className="flex flex-col gap-4 max-w-lg mx-auto w-full">
-            <header className="space-y-2">
-                <div className="flex items-center justify-between gap-2 text-sm text-slate-300">
-                    <span>{t.game.room} <strong className="text-white tracking-widest">{game.id}</strong> · {modeName}</span>
+        <div className="flex flex-col gap-3 max-w-lg mx-auto w-full">
+            <header className="contents">
+                <div className="flex items-center justify-between gap-2 text-sm text-slate-200">
+                    <div className="flex items-center gap-2">
+                        <img src="/crest.svg" alt="" width="32" height="32" />
+                        <strong translate="no" className="text-white tracking-widest">{game.id}</strong>
+                        <span className="text-slate-400" aria-hidden>·</span>{modeName}
+                    </div>
                     {!over && <Button variant="ghost" size="sm" onClick={handleLeaveGame} aria-label={t.game.leaveGame}>
                         <LogOut className="w-5 h-5" />
                     </Button>}
                 </div>
-                {!preparing && !over && <div className="flex items-center justify-between gap-2">
-                    <h1 aria-live="polite" className="flex items-center gap-2 text-2xl font-bold">
-                        {night ? <Moon className="text-indigo-300" /> : <Sun className="text-amber-300" />}
-                        {game.status === 'HUNTER_REVENGE' ? t.roles.HUNTER : night ? t.game.night : t.game.day}
-                    </h1>
-                    <GameTimer key={game.phaseEndTime} phaseEndTime={game.phaseEndTime} />
+                {active && <div className="sticky top-0 z-10 rounded-xl bg-slate-950/90 p-2 flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-3">
+                        <div className={'rounded-full p-2.5 ' + (night ? 'bg-sky-300/10 text-sky-200' : 'bg-amber-200/10 text-amber-200')}>
+                            {night ? <Moon /> : <Sun />}
+                        </div>
+                        <div>
+                            <h1 aria-live="polite" className="text-2xl font-bold leading-tight">
+                                {hunter ? t.roles.HUNTER : night ? t.game.night : t.game.day}
+                            </h1>
+                            <p className="text-xs text-slate-300">{de ? 'Runde' : 'Round'} {turn} · {survivors} {de ? 'im Spiel' : 'alive'}</p>
+                        </div>
+                    </div>
+                    <GameTimer key={game.phaseEndTime} phaseEndTime={game.phaseEndTime} className="bg-black/25 rounded-xl p-2" />
                 </div>}
-                {!over && <div className="flex items-center justify-between gap-2 rounded-xl bg-white/5 px-3 py-1 text-sm">
+                {!over && <div className="flex items-center justify-between gap-2 rounded-xl bg-slate-950/45 px-3 min-h-11 text-sm">
                     <span translate="no">{currentPlayer.avatar} {currentPlayer.name}{game.hostId === playerId && ' · Host'}</span>
                     {hidden ? <span className="py-3">{de ? 'Rolle geheim' : 'Role hidden'}</span> :
-                        !preparing && <Button variant="ghost" size="sm" className="flex items-center gap-2 text-white" onClick={reveal}>
+                        active && <Button variant="ghost" size="sm" className="flex shrink-0 items-center gap-2 text-amber-200 px-1" onClick={reveal}>
                             <Eye size={16} />{de ? 'Meine Rolle' : 'My role'}
                         </Button>}
                 </div>}
-                {!over && <details className="text-sm text-slate-300">
-                    <summary className="cursor-pointer py-2">{de ? 'Ziel und Regeln' : 'Goal and rules'}</summary>
-                    <p className="pb-2">{rules}</p>
-                </details>}
             </header>
-
-            {preparing || over ? <RoundTable key={game.status} game={game} player={currentPlayer} reveal={reveal} seen={seen} /> : <>
-                {night && <NightPhase />}
-                {game.status === 'DAY' && <DayPhase />}
-                <HostControls />
-            </>}
+            <div className="phase-content grid gap-3" key={game.status + game.phaseEndTime + defending}>
+                {preparing || over ? <RoundTable game={game} player={currentPlayer} reveal={reveal} seen={seen} /> : <>
+                    {night && <NightPhase />}
+                    {game.status === 'DAY' && <DayPhase />}
+                    {hunter && <HostControls />}
+                    <Journal game={game} />
+                </>}
+                {!over && <details className="text-sm text-slate-200 px-4 bg-slate-950/50 rounded-xl">
+                    <summary className="cursor-pointer py-3 font-semibold">{de ? 'Ziel und Regeln' : 'Goal and rules'}</summary>
+                    <p className="pb-3">{rules}</p>
+                    {game.mode !== 'ONE_SHOT_SEER' && game.mode !== 'SURVIVAL_SPRINT' &&
+                        <p className="pb-3">{t.landing.howToPlay.victory.description}</p>}
+                    <p className="pb-4">{t.landing.howToPlay.day.description}</p>
+                </details>}
+                {active && !hunter && <HostControls />}
+            </div>
             <ConfirmDialog
                 isOpen={showLeaveDialog}
                 title={t.game.confirmLeaveGame}
@@ -139,6 +175,7 @@ export function Game() {
                                 .map(p => ({ id: p.id, name: p.name, avatar: p.avatar }))
                             : undefined
                     }
+                    onDismiss={() => setShowRoleReveal(false)}
                     onContinue={handleRoleRevealContinue}
                 />
             )}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { nextLobby, readyUpdate } from './round';
+import { nextLobby, readyUpdate, replayInterest } from './round';
 import type { GameState } from '../types';
 
 const game: GameState = {
@@ -23,6 +23,8 @@ describe('table between rounds', () => {
     });
     it('only lets the host reset a finished room and clears secrets', () => {
         const finished = { ...game, status: 'GAMEOVER' as const, winner: 'WEREWOLVES' as const, accusedPlayerId: 'a', dayCount: 4 };
+        finished.nightActions = { ...game.nightActions, history: [{ phase: 'DAY', round: 1, eliminated: ['a'], tied: false }],
+            checks: { a: [{ targetId: 'b', round: 1, wolf: true }] }, protectedOpening: true };
         expect(() => nextLobby(game, 'a')).toThrow();
         expect(() => nextLobby(finished, 'b')).toThrow();
         const lobby = nextLobby(finished, 'a');
@@ -30,6 +32,20 @@ describe('table between rounds', () => {
         expect(lobby.status).toBe('LOBBY');
         expect(lobby.accusedPlayerId).toBeUndefined();
         expect(lobby.nightActions.readySince).toBeUndefined();
+        expect(lobby.nightActions.history).toBeUndefined();
+        expect(lobby.nightActions.checks).toBeUndefined();
+        expect(lobby.nightActions.protectedOpening).toBeUndefined();
         expect(lobby.winner).toBeNull();
     });
+});
+
+it('records rematch interest only for finished guest seats and clears it on a fresh deal', () => {
+    const over: GameState = { ...game, status: 'GAMEOVER', winner: 'VILLAGERS' };
+    expect(() => replayInterest(game, 'b', true)).toThrow();
+    expect(() => replayInterest(over, 'gone', true)).toThrow();
+    expect(() => replayInterest(over, 'a', true)).toThrow();
+    expect(replayInterest(over, 'b', true)).toEqual({ 'nightActions.rematch.b': true });
+    over.nightActions = { ...over.nightActions, rematch: { b: true } };
+    expect(replayInterest(over, 'b', false)).toEqual({ 'nightActions.rematch.b': false });
+    expect(nextLobby(over, 'a').nightActions.rematch).toBeUndefined();
 });

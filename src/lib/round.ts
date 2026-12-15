@@ -30,13 +30,21 @@ export function nextLobby(game: GameState, id: string): GameState {
     };
 }
 
-export function changeRound(room: GameState, id: string, action: 'ready' | 'start' | 'rematch') {
+export function replayInterest(game: GameState, id: string, interested: boolean) {
+    if (game.status !== 'GAMEOVER' || !game.players[id] || game.hostId === id)
+        throw Error('Not a guest at results');
+    return { ['nightActions.rematch.' + id]: interested };
+}
+
+export function changeRound(room: GameState, id: string, action: 'ready' | 'start' | 'rematch' | 'joinNext' | 'undoNext') {
     const ref = doc(db, 'games', room.id);
     return runTransaction(db, async tx => {
         const game = (await tx.get(ref)).data() as GameState;
         if (game.status !== room.status || game.nightActions.readySince !== room.nightActions.readySince)
             throw Error('Round changed');
         if (action === 'rematch') tx.set(ref, nextLobby(game, id));
+        else if (action === 'joinNext' || action === 'undoNext')
+            tx.update(ref, replayInterest(game, id, action === 'joinNext'));
         else tx.update(ref, readyUpdate(game, id, Date.now(), action === 'start'));
     });
 }

@@ -7,7 +7,7 @@ export default {
     theme: {
         extend: {
             colors: {
-                'deep-purple': '#2D0A31',
+                'deep-purple': '#142036',
                 'midnight-blue': '#0F172A',
                 'blood-red': '#DC2626',
             },

@@ -1,0 +1,21 @@
+<svg viewBox="0 0 128 128" xmlns="http://www.w3.org/2000/svg">
+  <title>WolfGang</title>
+  <defs>
+    <linearGradient id="moon" x2="0" y2="1"><stop stop-color="#fff3cf"/><stop offset="1" stop-color="#fdad51"/></linearGradient>
+    <g id="ear"><path d="M22 49 18 7l31 26-11 19" fill="#19273f" stroke="#ffe0a0" stroke-width="3" stroke-linejoin="round"/><path d="M27 42 23 19l17 16" fill="#cd8553"/></g>
+    <g id="lens">
+      <path d="M23 57Q41 52 59 59L56 72Q55 80 43 80Q28 80 27 68Z" fill="#0c1423" stroke="#ffd387" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M35 64l15 3q-10 10-15-3" fill="#fff5ce"/>
+    </g>
+  </defs>
+  <circle cx="64" cy="65" r="52" fill="url(#moon)"/>
+  <use href="#ear"/><use href="#ear" transform="translate(128) scale(-1 1)"/>
+  <path d="M64 26 38 32 19 52l5 8-14 16 15 1-7 9 23 10 23 25 23-25 23-10-7-9 15-1-14-16 5-8-19-20Z" fill="#182740" stroke="#ffe6b5" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M64 31 39 38 24 54l26-6 14 17 14-17 26 6-15-16Z" fill="#475e77"/>
+  <path d="m22 73 27 5 15-12 15 12 27-5-26 20-16 21-16-21Z" fill="#f3e7d2"/>
+  <path d="M64 66 53 89h22Z" fill="#96a7b5"/>
+  <use href="#lens"/><use href="#lens" transform="translate(128) scale(-1 1)"/>
+  <path d="M58 62q6-5 12 0" fill="none" stroke="#ffd387" stroke-width="4"/>
+  <path d="M54 88q10-4 20 0l-3 6-7 4-7-4Z" fill="#0b1424"/>
+  <path d="M64 97v6m-7-2 7 3 7-3" stroke="#0b1424" stroke-width="2" fill="none"/>
+</svg>

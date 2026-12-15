@@ -1,9 +1,16 @@
 import { GameState, Player } from '../types';
 
+// A deal opts in explicitly so upgrading during an older game cannot change a kill to a nomination.
+export function isProtectedOpening(game: GameState) {
+    return game.mode === 'CLASSIC' && game.status === 'NIGHT' && game.dayCount === 0 &&
+        game.nightActions.protectedOpening === true;
+}
+
 /**
  * Resolve night actions and determine who dies
  */
 export function resolveNightActions(game: GameState): { deadPlayerIds: string[]; hunterDied: boolean } {
+    if (isProtectedOpening(game)) return { deadPlayerIds: [], hunterDied: false };
     const deadPlayerIds: string[] = [];
     let hunterDied = false;
 
@@ -89,20 +96,16 @@ export function resolveNightActions(game: GameState): { deadPlayerIds: string[];
 /**
  * Resolve day votes and determine who gets executed
  */
-export function resolveDayVotes(game: GameState): { executedPlayerId: string | null; hunterDied: boolean } {
+export function resolveDayVotes(game: GameState) {
     const dayVotes = game.dayVotes;
     let hunterDied = false;
-
-    if (Object.keys(dayVotes).length === 0) {
-        return { executedPlayerId: null, hunterDied: false };
-    }
 
     // Count votes from ALIVE players
     const voteCounts: Record<string, number> = {};
     Object.entries(dayVotes).forEach(([voterId, targetId]) => {
         const voter = game.players[voterId];
         const target = game.players[targetId];
-        if (voter && voter.isAlive && target) {
+        if (voter?.isAlive && target?.isAlive && voterId !== targetId) {
             voteCounts[targetId] = (voteCounts[targetId] || 0) + 1;
         }
     });
@@ -130,7 +133,7 @@ export function resolveDayVotes(game: GameState): { executedPlayerId: string | n
         hunterDied = true;
     }
 
-    return { executedPlayerId: executed, hunterDied };
+    return { executedPlayerId: executed, hunterDied, tally: voteCounts };
 }
 
 /**
@@ -161,12 +164,9 @@ export function checkWinCondition(
         return null;
     }
 
-    // ONE_SHOT_SEER mode: Wolf wins if they survive 3 days (Day Count >= 3)
+    // At one against one the only possible full ballot is a tie.
     if (mode === 'ONE_SHOT_SEER') {
-        // If wolf is still alive after Day 3 (meaning we are entering Night 4 or Day 4), Wolf wins.
-        // Let's say win at start of Day 4? Or end of Day 3?
-        // Let's check dayCount. If dayCount >= 3, Wolf wins.
-        if (dayCount >= 3) {
+        if (dayCount >= 3 || alivePlayers.length <= 2) {
             return 'WEREWOLVES';
         }
         // Villagers win if they kill the wolf (handled by aliveWolves.length === 0 check above)

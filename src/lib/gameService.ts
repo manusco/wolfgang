@@ -138,19 +138,28 @@ export async function joinGame(
     });
 }
 
-/**
- * Start the game (Host only)
- */
-export async function startGame(roomCode: string, hostId: string): Promise<void> {
-    const gameRef = doc(db, 'games', roomCode);
+// Compare the roster seen by the host on every transaction retry. A swapped
+// seat can leave the count unchanged, and Firestore may reorder map keys.
+function checkReviewedLobby(shown: GameState, current: GameState) {
+    const seats = Object.entries(shown.players);
+    if (shown.status !== 'LOBBY' || shown.hostId !== current.hostId || shown.mode !== current.mode ||
+        seats.length !== Object.keys(current.players).length || seats.some(([id, seat]) => {
+            const actual = current.players[id];
+            return !actual || actual.id !== seat.id || actual.name !== seat.name || actual.avatar !== seat.avatar;
+        })) throw new Error('Lobby changed');
+}
+
+export async function startGame(shown: GameState, hostId: string): Promise<void> {
+    const gameRef = doc(db, 'games', shown.id);
     await runTransaction(db, async tx => {
         const gameSnap = await tx.get(gameRef);
 
         if (!gameSnap.exists()) throw new Error('Game not found');
 
         const game = gameSnap.data() as GameState;
-        if (game.hostId !== hostId) throw new Error('Host only');
+        if (game.hostId !== hostId || !game.players[hostId]) throw new Error('Host only');
         if (game.status !== 'LOBBY') throw new Error('Game already started');
+        checkReviewedLobby(shown, game);
         const playerIds = Object.keys(game.players);
 
         // Minimum of 4 players: two- and three-player Werewolf is degenerate
@@ -163,7 +172,7 @@ export async function startGame(roomCode: string, hostId: string): Promise<void>
         let roleConfig = {
             wolves: Math.max(1, Math.floor(playerIds.length / 4)),
             seer: 1,
-            witch: 1,
+            witch: playerIds.length >= 6 ? 1 : 0,
         };
 
         // Mode-specific role configuration
@@ -179,7 +188,7 @@ export async function startGame(roomCode: string, hostId: string): Promise<void>
 
         const roleAssignments = assignRoles(playerIds, roleConfig);
 
-        const initialPhase = game.mode === 'SURVIVAL_SPRINT' ? 'DAY' : 'NIGHT';
+        const initialPhase = game.mode === 'SURVIVAL_SPRINT' || game.mode === 'THE_ACCUSED' ? 'DAY' : 'NIGHT';
 
         // Update all players with their roles
         const updates: Record<string, unknown> = {
@@ -187,6 +196,7 @@ export async function startGame(roomCode: string, hostId: string): Promise<void>
             phaseEndTime: 0,
             'nightActions.ready': {},
             'nightActions.readySince': Date.now(),
+            'nightActions.protectedOpening': game.mode === 'CLASSIC' && playerIds.length === 4,
             dayCount: initialPhase === 'DAY' ? 1 : 0,
         };
 
@@ -256,14 +266,16 @@ export function subscribeToGame(
     }, () => onIssue('error'));
 }
 
-export async function removeLobbyPlayer(code: string, hostId: string, playerId: string) {
-    const ref = doc(db, 'games', code);
+export async function removeLobbyPlayer(shown: GameState, hostId: string, playerId: string) {
+    const ref = doc(db, 'games', shown.id);
     await runTransaction(db, async tx => {
         const snapshot = await tx.get(ref);
         const room = snapshot.data() as GameState | undefined;
-        if (!room || room.status !== 'LOBBY' || hostId !== room.hostId || hostId === playerId) {
+        if (!room || room.status !== 'LOBBY' || hostId !== room.hostId || !room.players[hostId] || hostId === playerId) {
             throw new Error('Cannot remove player');
         }
+        checkReviewedLobby(shown, room);
+        if (!room.players[playerId]) throw new Error('Lobby changed');
         tx.update(ref, { [`players.${playerId}`]: deleteField() });
     });
 }

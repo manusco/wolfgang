@@ -5,6 +5,7 @@ import { Card } from '../ui/Card';
 import { GhostMode } from './GhostMode';
 import { Ballot, Recap } from './Ballot';
 import type { Action } from '../../lib/phaseService';
+import { isProtectedOpening } from '../../lib/gameLogic';
 
 export function NightPhase() {
     const { game, playerId } = useGameStore();
@@ -17,6 +18,7 @@ export function NightPhase() {
     const { mode, nightActions: night } = game;
     const sprint = mode === 'SURVIVAL_SPRINT';
     const oneShot = mode === 'ONE_SHOT_SEER';
+    const opening = isProtectedOpening(game);
     let title: string;
     let hint: string;
     let action: Action;
@@ -25,7 +27,18 @@ export function NightPhase() {
     let allowHeal = false;
     const pack = Object.values(game.players).filter(p => p.isAlive && p.role === 'WOLF' && p.id !== playerId);
 
-    if (sprint || (player.role === 'WOLF' && !oneShot)) {
+    if (opening && player.role !== 'SEER') {
+        const wolf = player.role === 'WOLF';
+        title = wolf ? (de ? 'Wer spricht morgen zuerst?' : 'Who speaks first tomorrow?') :
+            (de ? 'Wen wählt der Wolf?' : 'Who will the wolf pick?');
+        hint = wolf ? (de ? 'Niemand stirbt heute Nacht. Bestimme, wer zuerst spricht. Du darfst dich selbst wählen.' :
+            'Nobody dies tonight. Pick the first speaker. You can choose yourself.') :
+            (de ? 'Niemand stirbt. Der Wolf bestimmt, wer zuerst spricht, und darf sich selbst wählen. Dein Tipp ist freiwillig.' :
+                'Nobody dies. The wolf picks the first speaker and can choose themselves. Your guess is optional.');
+        action = wolf ? 'hunt' : 'predict';
+        saved = wolf ? night.wolfVotes[playerId] : night.predictions?.[playerId];
+        receipt = wolf ? (de ? 'Spricht zuerst.' : 'Speaks first.') : (de ? 'Tipp gespeichert.' : 'Guess saved.');
+    } else if (sprint || (player.role === 'WOLF' && !oneShot)) {
         title = de ? 'Wähle ein Ziel' : 'Choose a target';
         hint = sprint ? (de ? 'Alle wählen. Nur die Stimme des geheimen Wolfs zählt.' : 'Everyone chooses. Only the hidden wolf’s pick counts.') :
             mode === 'BLITZ_WOLF' ? (de ? 'Wähle schnell. Sonst trifft es jemanden per Zufall.' : 'Choose quickly. Otherwise a random villager is attacked.') :
@@ -39,14 +52,14 @@ export function NightPhase() {
             (de ? 'Prüfe eine Person pro Nacht. Nur du siehst das Ergebnis.' : 'Check one person each night. Only you see the result.');
         action = 'inspect';
         saved = night.seerCheck;
-        if (saved) receipt = game.players[saved]?.role === 'WOLF' ? t.night.roleWolf : t.night.roleVillage;
+        if (saved) receipt = de ? 'Prüfung gespeichert.' : 'Check saved.';
     } else if (player.role === 'WITCH' && (night.witchSaved || night.witchPoisoned || !night.witchHealUsed || !night.witchPoisonUsed)) {
         title = de ? 'Trank einsetzen?' : 'Use a potion?';
         allowHeal = !night.witchHealUsed;
         hint = [
             allowHeal && (de ? 'Heilen blockiert den Wolfsangriff.' : 'Healing blocks tonight’s wolf attack.'),
             !night.witchPoisonUsed && (de ? 'Wähle einen Namen zum Vergiften.' : 'Pick a name to poison that player.'),
-            de ? 'Jeder Trank gilt einmal. Nutze höchstens einen pro Nacht oder warte, um beide zu behalten.' :
+            de ? 'Jeder Trank gilt einmal. Nutze höchstens einen pro Nacht oder warte, um deine Vorräte zu behalten.' :
                 'Each potion works once. Use at most one tonight or wait to save what you have.',
         ].filter(Boolean).join(' ');
         action = night.witchPoisonUsed ? 'heal' : 'poison';

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Check } from 'lucide-react';
 import type { GameState } from '../../types';
 import { play, type Action } from '../../lib/phaseService';
+import { isProtectedOpening } from '../../lib/gameLogic';
 import { useLanguageStore } from '../../store/languageStore';
 import { translations } from '../../i18n/translations';
 import { Button } from '../ui/Button';
@@ -25,9 +26,11 @@ export function Ballot({ game, id, action, saved, receipt, allowHeal }: {
         return () => clearTimeout(timer);
     }, [game.phaseEndTime]);
     const sprint = game.mode === 'SURVIVAL_SPRINT';
-    const targets = Object.values(game.players).filter(p => p.isAlive && p.id !== id &&
-        (action !== 'hunt' || sprint || p.role !== 'WOLF'));
-    const choice = selected === id ? 'heal' : action;
+    const speakerPick = isProtectedOpening(game) && (action === 'hunt' || action === 'predict');
+    const finalists = action === 'vote' && game.nightActions.defense?.finalists;
+    const targets = Object.values(game.players).filter(p => p.isAlive && (!finalists || finalists.includes(p.id)) && (speakerPick ||
+        (p.id !== id && (action !== 'hunt' || sprint || p.role !== 'WOLF'))));
+    const choice = allowHeal && selected === id ? 'heal' : action;
 
     async function confirm() {
         setPending(true);
@@ -45,9 +48,10 @@ export function Ballot({ game, id, action, saved, receipt, allowHeal }: {
     if (saved) return (
         <div role="status" className="rounded-xl bg-emerald-500/10 p-4 text-emerald-100 break-words">
             <Check aria-hidden className="inline mr-2 w-5" />
-            {saved !== id && <strong translate="no">{game.players[saved]?.name} · </strong>}
+            {(saved !== id || speakerPick) && <strong translate="no">{game.players[saved]?.name} · </strong>}
             {receipt ?? (de ? 'Wahl gespeichert.' : 'Choice saved.')}
-            <p className="text-sm mt-2">{de ? 'Warte auf das Ergebnis. Es erscheint automatisch.' : 'Wait for the result. It appears automatically.'}</p>
+            <p className="text-sm mt-2">{action === 'inspect' ? (de ? 'Öffne „Meine Rolle“, um das Ergebnis zu sehen.' :
+                'Open “My role” to see your result.') : (de ? 'Warte auf das Ergebnis. Es erscheint automatisch.' : 'Wait for the result. It appears automatically.')}</p>
         </div>
     );
 
@@ -90,11 +94,21 @@ export function Recap({ game, id }: { game: GameState; id: string }) {
     if (!recap) return null;
     const night = recap.phase === 'NIGHT';
     const prediction = night && game.mode !== 'ONE_SHOT_SEER' && predictions?.[id];
+    if (recap.speakerId !== undefined) return <div className="border-l-2 border-amber-300/60 pl-3 text-sm text-slate-200 [overflow-wrap:anywhere]">
+        {recap.speakerId ? <>
+            {de ? 'Der Wolf hat ' : 'The wolf chose '}<strong translate="no">{game.players[recap.speakerId]?.name}</strong>
+            {de ? ' für das erste Wort gewählt. Er durfte sich selbst wählen.' : ' to speak first. They could have picked themselves.'}
+            {prediction && <p>{prediction === recap.speakerId ? (de ? 'Dein Tipp war richtig.' : 'You guessed correctly.') :
+                (de ? 'Du hast auf jemand anderen getippt.' : 'You guessed someone else.')}</p>}
+        </> : (de ? 'Der Wolf hat niemanden gewählt. Das Spiel hat die Reihenfolge festgelegt.' :
+            'The wolf made no choice. The game picked a speaker instead.')}
+    </div>;
     return <div className="border-l-2 border-amber-300/60 pl-3 text-sm text-slate-200 [overflow-wrap:anywhere]">
-        <strong>{night ? (de ? 'Heute Nacht' : 'Overnight') : (de ? 'Abstimmung' : 'Village vote')} · </strong>
+        <strong>{night ? (de ? 'Heute Nacht' : 'Overnight') : recap.juryTally ? (de ? 'Stichwahl' : 'Jury vote') : (de ? 'Abstimmung' : 'Village vote')} · </strong>
         {recap.eliminated.length ? <>
             {de ? 'Ausgeschieden' : 'Eliminated'} · <span translate="no">{recap.eliminated.map(key => game.players[key]?.name).join(', ')}</span>
         </> : recap.tied ? (de ? 'Gleichstand. Alle bleiben.' : 'Tie. Everyone stays.') :
+            !night ? (de ? 'Keine Stimmen. Alle bleiben.' : 'No votes. Everyone stays.') :
             (de ? 'Niemand ist ausgeschieden.' : 'Nobody was eliminated.')}
         {prediction && <p>{recap.eliminated.includes(prediction) ? (de ? 'Dein Tipp war richtig.' : 'You guessed correctly.') :
             (de ? 'Dein Tipp hat überlebt.' : 'Your pick survived.')}</p>}

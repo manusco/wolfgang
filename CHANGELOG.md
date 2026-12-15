@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.4.0 - 2026-12-15
+
+- Refresh every phone before opening a new room. Use the same browser to recover an existing seat.
+- Invite friends by link or room code. Change modes without splitting the group.
+- In four-player Classic the wolf chooses a first speaker instead of killing on night one. The Witch joins at six. The Accused starts with a discussion.
+- Two tied leaders in Classic get one last defense after at least four votes. The other survivors decide. A second tie spares both.
+- Review closed vote totals, keep private Seer notes and make a private guess after elimination.
+- Request another game from the results. The host can reopen the same lobby. Players who stayed can review the result there until the next deal.
+
+
 ## 0.3.0 - 2026-12-15
 
 - Return to your seat and host controls in the same browser. A connection error keeps the saved seat.

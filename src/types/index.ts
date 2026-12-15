@@ -12,11 +12,29 @@ export type Player = {
   avatar: string;
 };
 
+export type PhaseRecord = {
+  phase: 'DAY' | 'NIGHT';
+  round: number;
+  eliminated: string[];
+  tied: boolean;
+  tally?: Record<string, number>;
+  juryTally?: Record<string, number>;
+  speakerId?: string | null;
+  hunterTargetId?: string;
+};
+
+export type SeerCheck = { round: number; targetId: string; wolf: boolean };
+
 export type NightActions = {
+  rematch?: Record<string, boolean>;
+  defense?: { finalists: [string, string]; tally: Record<string, number> } | null;
+  protectedOpening?: boolean;
+  history?: PhaseRecord[];
+  checks?: Record<string, SeerCheck[]>;
   ready?: Record<string, boolean>;
   readySince?: number;
   predictions?: Record<string, string>;
-  recap?: { phase: 'DAY' | 'NIGHT'; eliminated: string[]; tied: boolean };
+  recap?: Omit<PhaseRecord, 'round'> & { round?: number };
   wolfVotes: Record<string, string>; // voterId -> targetId
   witchHealUsed: boolean;
   witchPoisonUsed: boolean;

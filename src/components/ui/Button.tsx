@@ -20,10 +20,10 @@ export function Button({
     ...props
 }: ButtonProps) {
     const variants = {
-        primary: 'bg-blood-red text-white hover:bg-red-700 shadow-[0_0_15px_rgba(220,38,38,0.5)]',
-        secondary: 'bg-midnight-blue border border-white/10 text-white hover:bg-white/5',
+        primary: 'bg-amber-300 text-slate-950 hover:bg-amber-200 shadow-md shadow-black/20',
+        secondary: 'bg-slate-800 border border-slate-500/60 text-slate-50 hover:bg-slate-700',
         danger: 'bg-red-900/50 text-red-200 border border-red-500/20 hover:bg-red-900/70',
-        ghost: 'bg-transparent text-gray-400 hover:text-white hover:bg-white/5',
+        ghost: 'bg-transparent text-slate-300 hover:text-white hover:bg-white/5',
     };
 
     const sizes = {
@@ -35,7 +35,7 @@ export function Button({
     return (
         <button
             className={cn(
-                'rounded-lg transition-all duration-200 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed',
+                'rounded-xl transition duration-150 active:scale-[.98] disabled:opacity-50 disabled:cursor-not-allowed',
                 'min-h-11 font-sans font-semibold',
                 variants[variant],
                 sizes[size],
