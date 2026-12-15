@@ -1,8 +1,3 @@
-/**
- * Session storage utilities for game persistence
- * Uses localStorage to maintain game state across page reloads
- */
-
 export interface GameSession {
     roomCode: string;
     playerId: string;
@@ -13,62 +8,66 @@ export interface GameSession {
 }
 
 const SESSION_KEY = 'wolfgang_game_session';
-const SESSION_TIMEOUT = 1000 * 60 * 60 * 24; // 24 hours
+const SESSION_TIMEOUT = 1000 * 60 * 60 * 24;
+export type Persistence = 'browser' | 'tab' | 'memory';
 
-/**
- * Save current game session to localStorage
- */
-export function saveSession(session: Omit<GameSession, 'timestamp'>): void {
+function read(key: string, store: 'sessionStorage' | 'localStorage') {
+    // Even accessing the storage object can throw in private browsing.
+    try { return window[store].getItem(key); }
+    catch { return null; }
+}
+
+function remove(key: string, store: 'sessionStorage' | 'localStorage') {
+    try { window[store].removeItem(key); }
+    catch { /* The browser may have revoked access. */ }
+}
+
+export function readValue(key: string) {
+    // A previous persistent value can be stale if a later write hit quota.
+    return read(key, 'sessionStorage') ?? read(key, 'localStorage');
+}
+
+export function saveValue(key: string, value: string): Persistence {
     try {
-        const sessionData: GameSession = {
-            ...session,
-            timestamp: Date.now(),
-        };
-        localStorage.setItem(SESSION_KEY, JSON.stringify(sessionData));
-    } catch (error) {
-        console.error('[SessionStorage] Failed to save session:', error);
+        localStorage.setItem(key, value);
+        remove(key, 'sessionStorage');
+        return 'browser';
+    } catch {
+        try {
+            sessionStorage.setItem(key, value);
+            return 'tab';
+        } catch {
+            // Zustand still holds the seat while this page remains open.
+            return 'memory';
+        }
     }
 }
 
-/**
- * Load existing game session from localStorage
- * Returns null if no valid session exists
- */
-export function loadSession(): GameSession | null {
+export function clearValue(key: string) {
+    remove(key, 'localStorage');
+    remove(key, 'sessionStorage');
+}
+
+export function saveSession(session: Omit<GameSession, 'timestamp'>): Persistence {
+    return saveValue(SESSION_KEY, JSON.stringify({ ...session, timestamp: Date.now() }));
+}
+
+export function loadSession(): (GameSession & { persistence: Persistence }) | null {
+    const tab = read(SESSION_KEY, 'sessionStorage');
+    const raw = tab ?? read(SESSION_KEY, 'localStorage');
+    if (!raw) return null;
     try {
-        const sessionStr = localStorage.getItem(SESSION_KEY);
-        if (!sessionStr) return null;
-
-        const session: GameSession = JSON.parse(sessionStr);
-
-        // Check if session is expired
-        const age = Date.now() - session.timestamp;
-        if (age > SESSION_TIMEOUT) {
-            clearSession();
-            return null;
-        }
-
-        return session;
-    } catch (error) {
-        console.error('[SessionStorage] Failed to load session:', error);
+        const { roomCode, playerId, playerName, playerAvatar, isHost, timestamp } = JSON.parse(raw);
+        if (!Number.isFinite(timestamp) || Date.now() - timestamp > SESSION_TIMEOUT ||
+            typeof roomCode !== 'string' || !/^[A-HJ-NP-Z]{4}$/.test(roomCode) ||
+            typeof playerId !== 'string' || !playerId || typeof playerName !== 'string' ||
+            typeof playerAvatar !== 'string' || typeof isHost !== 'boolean') return null;
+        return { roomCode, playerId, playerName, playerAvatar, isHost, timestamp, persistence: tab ? 'tab' : 'browser' };
+    } catch {
         return null;
     }
 }
 
-/**
- * Clear game session from localStorage
- */
 export function clearSession(): void {
-    try {
-        localStorage.removeItem(SESSION_KEY);
-    } catch (error) {
-        console.error('[SessionStorage] Failed to clear session:', error);
-    }
-}
-
-/**
- * Check if a valid session exists
- */
-export function hasActiveSession(): boolean {
-    return loadSession() !== null;
+    clearValue(SESSION_KEY);
 }

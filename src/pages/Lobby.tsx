@@ -4,11 +4,11 @@ import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
 import { Card } from '../components/ui/Card';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
-import { ArrowLeft, Copy, Crown, Share2, UserMinus, Users } from 'lucide-react';
+import { ArrowLeft, Copy, Crown, Share2, UserMinus } from 'lucide-react';
 import { createGame, joinGame, removeLobbyPlayer, startGame } from '../lib/gameService';
 import { useGameStore } from '../store/gameStore';
 import { useLanguageStore } from '../store/languageStore';
-import { modes } from '../i18n/modes';
+import { ModePicker } from '../components/ModePicker';
 import { translations } from '../i18n/translations';
 import type { GameState, GameMode, Player } from '../types';
 
@@ -41,7 +41,7 @@ export function Lobby({ isHost }: { isHost: boolean }) {
     const [mode, setMode] = useState<GameMode>('CLASSIC');
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
-    const choices = modes(language);
+    const [comparing, setComparing] = useState(false);
     const resume = !isHost && roomCode === code && !!playerId && !location.state?.code;
 
     async function enter() {
@@ -111,14 +111,8 @@ export function Lobby({ isHost }: { isHost: boolean }) {
                                 className="rounded-lg min-h-11 bg-white/5 text-xl aria-pressed:ring-2 ring-amber-300">{item}</button>)}
                         </div>}
                     </div>}
-                    {isHost && <div className="space-y-2">
-                        <label htmlFor="mode" className="text-sm font-medium text-slate-200">{de ? 'Spielmodus' : 'Game mode'}</label>
-                        <select id="mode" value={mode} onChange={event => setMode(event.target.value as GameMode)}
-                            className="w-full bg-slate-950/60 rounded-xl p-3 font-semibold border border-white/25">
-                            {Object.entries(choices).map(([id, [title]]) => <option className="bg-slate-900" key={id} value={id}>{title}</option>)}
-                        </select>
-                        <p className="text-sm text-slate-200 leading-relaxed">{choices[mode][1]}</p>
-                    </div>}
+                    {isHost && <ModePicker mode={mode} expanded={comparing} onToggle={() => setComparing(!comparing)}
+                        onPick={setMode} disabled={busy} />}
                     {error && <p role="alert" className="text-rose-200">{error}</p>}
                     <Button type="submit" className="w-full" disabled={busy || (!resume && !name.trim()) || (!isHost && code.length !== 4)}>
                         {busy ? t.loading : resume ? translations[language].landing.rejoinGame : isHost ? t.openLobby : t.join}
@@ -137,8 +131,6 @@ export function WaitingRoom({ game }: { game: GameState }) {
     const host = playerId === game.hostId;
     const players = Object.values(game.players);
     const navigate = useNavigate();
-    const choices = modes(language, players.length);
-    const [title, rules] = choices[game.mode];
     const [draft, setDraft] = useState<GameMode | null>(null);
     const [savingMode, setSavingMode] = useState(false);
     const [modeSeen, setModeSeen] = useState(game.mode);
@@ -232,29 +224,9 @@ export function WaitingRoom({ game }: { game: GameState }) {
                     onFocus={event => event.target.select()} /></div>}
             </Card>
             <Card className="p-4 space-y-3">
-                <div className="flex justify-between gap-2 items-center">
-                    <h2 className="text-lg font-bold min-w-0 break-words">{title}</h2>
-                    {host && !draft && <Button variant="ghost" size="sm" className="text-amber-200 px-1 ml-auto" disabled={busy}
-                        onClick={() => { setError(''); setDraft(game.mode); }}>
-                        {de ? 'Modus ändern' : 'Change mode'}
-                    </Button>}
-                    <span className="flex gap-1 items-center text-amber-200 shrink-0" aria-label={t.players}>
-                        <Users size={17} aria-hidden />{players.length}
-                    </span>
-                </div>
-                <div role="status" aria-atomic="true" className="space-y-2">
-                    {modeChanged && !host && <p className="text-amber-200 font-semibold text-sm">
-                        {de ? 'Host hat den Modus geändert · ' : 'Host changed the mode to '}{title}
-                    </p>}
-                    {!draft && <p className="text-sm text-slate-200">{rules}</p>}
-                </div>
-                {draft && host && <div className="space-y-3">
-                    <label className="text-sm text-slate-200" htmlFor="lobby-mode">{de ? 'Modus für diese Runde' : 'Mode for this round'}</label>
-                    <select id="lobby-mode" disabled={savingMode} value={draft} onChange={event => setDraft(event.target.value as GameMode)}
-                        className="w-full bg-slate-950/60 rounded-xl p-3 font-semibold border border-white/25">
-                        {Object.entries(choices).map(([id, [label]]) => <option key={id} className="bg-slate-900" value={id}>{label}</option>)}
-                    </select>
-                    <p className="text-sm text-slate-200">{choices[draft][1]}</p>
+                <ModePicker mode={draft ?? game.mode} count={players.length} expanded={host && !!draft}
+                    onToggle={host ? () => { setError(''); setDraft(draft ? null : game.mode); } : undefined}
+                    disabled={busy || savingMode} onPick={setDraft} announcement={modeChanged && !host}>
                     <div className="flex items-center justify-between gap-2">
                         <Button variant="ghost" size="sm" disabled={savingMode} onClick={() => { setError(''); setDraft(null); }}>
                             {de ? 'Abbrechen' : 'Cancel'}
@@ -264,7 +236,7 @@ export function WaitingRoom({ game }: { game: GameState }) {
                         </Button>
                     </div>
                     {error && <p role="alert" className="text-rose-200">{error}</p>}
-                </div>}
+                </ModePicker>
                 <ul className="divide-y divide-white/10 border-y border-white/10">
                     {players.map(p => <li key={p.id} className="flex items-center gap-2 min-h-11">
                         <span className="text-xl">{p.avatar}</span>

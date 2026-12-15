@@ -58,7 +58,7 @@ const contentTypes = {
     html: 'text/html', js: 'application/javascript', css: 'text/css',
     woff: 'font/woff', woff2: 'font/woff2', svg: 'image/svg+xml', png: 'image/png',
 };
-const publicAssets = new Set(['/crest.svg', '/village.svg', '/logo.png', '/favicon.png']);
+const publicAssets = new Set(['/logo-small.PNG', '/village.svg', '/logo.png', '/favicon.png']);
 const origin = 'http://localhost:5173';
 const rooms = new Map();
 const errors = [];
@@ -80,7 +80,7 @@ async function phone(locale, width = 360) {
             new RegExp('^' + rule.source.replace(/:[\w]+(\([^)]*\))?/g, (_, pattern) => pattern || '([^/]+)') + '$').test(path));
         const key = spa ? '/index.html' : path;
         const body = files.get(key);
-        const contentType = contentTypes[key.split('.').pop()];
+        const contentType = contentTypes[key.split('.').pop().toLowerCase()];
         if (!body && publicAssets.has(key)) return route.fulfill({ path: 'public' + key, contentType });
         if (!body) return route.fulfill({ status: 404, body: '' });
         await route.fulfill({ body: typeof body === 'string' ? body : Buffer.from(body), contentType });
@@ -138,6 +138,7 @@ async function joinGuest(locale, code, name, invite) {
     const page = await phone(locale);
     if (invite) {
         await page.goto(invite);
+        await page.locator('#player-name').waitFor();
         assert.equal(await page.getByRole('textbox').count(), 1);
     } else {
         await page.getByRole('textbox', { name: 'Code vom Host' }).fill(code.toLowerCase());
@@ -153,8 +154,20 @@ async function joinGuest(locale, code, name, invite) {
 
 async function checkSecondaryScreens() {
     const page = await phone('en-US', 320);
-    assert.ok(await page.locator('img[src="/crest.svg"]').evaluate(img => img.decode().then(() => img.naturalWidth > 0)));
+    assert.ok(await page.locator('img[src="/logo-small.PNG"]').evaluate(img => img.decode().then(() => img.naturalWidth > 0)));
     await shot(page, 'home-320');
+    assert.ok(await page.locator('.landing-title').evaluate(el => {
+        const moon = getComputedStyle(el, '::before');
+        return parseFloat(moon.width) > 0 && parseFloat(moon.right) > 0;
+    }));
+    await page.setViewportSize({ width: 2016, height: 1299 });
+    await shot(page, 'home-wide');
+    assert.ok(await page.locator('.sun').evaluate(el => {
+        const disc = el.getBoundingClientRect();
+        const art = document.querySelector('.village').getBoundingClientRect();
+        return disc.top > 0 && disc.right < innerWidth && art.height >= innerWidth * .35 - 1;
+    }));
+    await page.setViewportSize({ width: 320, height: 740 });
     await page.getByText('How do we play Classic?', { exact: true }).click();
     await shot(page, 'rules');
     await page.getByRole('link', { name: 'Imprint & Privacy' }).click();
@@ -176,12 +189,16 @@ async function checkSecondaryScreens() {
     await page.getByText(/Room not found/).waitFor();
     await shot(page, 'room-missing');
     const fresh = await phone('en-US');
-    await fresh.goto(origin + '/game/ZZZZ');
+    await fresh.goto(origin + '/game/zZzZ');
     await fresh.getByText(/No seat found/).waitFor();
     await shot(fresh, 'unknown-seat');
+    await button(fresh, 'Join Game').click();
+    await fresh.getByText('ZZZZ', { exact: true }).waitFor();
+    await fresh.goto(origin + '/game/IOIO');
+    await fresh.getByText(/Room not found/).waitFor();
     await fresh.context().close();
     await page.context().close();
-    console.log('PASS 320px landing and crest, rules, legal, code validation, missing room and unknown seat');
+    console.log('PASS 320px landing and logo, rules, legal, code validation, missing room and unknown seat');
 }
 
 async function checkRarePhases(host, next, pages) {
@@ -267,7 +284,8 @@ async function checkLastDefense(host, game, pages) {
 
 async function changeLobbyMode(host, guest, mode, hostTitle, announcement) {
     await button(host, 'Change mode').click();
-    await host.locator('#lobby-mode').selectOption(mode);
+    await host.locator('input[type="radio"][value="' + mode + '"]').check();
+    await shot(host, 'compare-lobby-' + mode);
     await button(host, 'Apply mode').click();
     await Promise.all([
         host.getByRole('heading', { name: hostTitle, exact: true }).waitFor(),
@@ -282,7 +300,16 @@ async function runTable(mode) {
     const host = await phone('en-US');
     if (mode === 'CLASSIC') await shot(host, 'home');
     await button(host, 'Create a room').click();
-    await host.getByRole('combobox').selectOption(mode);
+    await host.getByRole('heading', { name: 'Classic', exact: true }).waitFor();
+    if (!classic) {
+        await button(host, 'Compare modes').click();
+        assert.equal(await host.getByRole('radio').count(), 5);
+        const selected = host.locator('input[type="radio"][value="' + mode + '"]');
+        await selected.check();
+        assert.ok(await selected.isChecked());
+        if (mode === 'BLITZ_WOLF') await shot(host, 'compare-create');
+        await button(host, 'Done').click();
+    }
     await host.getByRole('textbox').fill('Alex');
     await shot(host, mode + '-create');
     await button(host, 'Open Lobby').click();

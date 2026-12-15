@@ -338,3 +338,41 @@ it('dismisses a private card without marking it read', () => {
     expect(dismiss).toHaveBeenCalledOnce();
     expect(acknowledge).not.toHaveBeenCalled();
 });
+
+describe('simultaneous choices', () => {
+    it('re-reads a conflicting vote quickly and guards against a changed phase', async () => {
+        vi.useFakeTimers();
+        try {
+            const game = { ...room('VILLAGER'), status: 'DAY' as const };
+            const current = { ...game, dayVotes: { b: 'a' } };
+            const tx = { get: async () => ({ data: () => current }), update: vi.fn() };
+            const clash = { code: 'failed-precondition', message: 'the stored version does not match the required base version' };
+            const run = vi.mocked(runTransaction).mockClear().mockRejectedValueOnce(clash)
+                .mockImplementation((_db, execute) => execute(tx as unknown as Parameters<typeof execute>[0]));
+            const vote = expect(play(game, 'a', 'vote', 'b')).resolves.toBeUndefined();
+            await vi.advanceTimersByTimeAsync(450);
+            await vote;
+            expect(run).toHaveBeenCalledTimes(2);
+            expect(tx.update).toHaveBeenCalledWith(undefined, { 'dayVotes.a': 'b' });
+            run.mockRejectedValueOnce(clash);
+            const stale = expect(play(game, 'a', 'vote', 'b')).rejects.toThrow('Phase changed');
+            current.phaseEndTime++;
+            await vi.advanceTimersByTimeAsync(450);
+            await stale;
+            expect(tx.update).toHaveBeenCalledTimes(1);
+        } finally { vi.useRealTimers(); }
+    });
+
+    it('stops a conflict retry when the deadline has passed', async () => {
+        const game = { ...room('VILLAGER'), status: 'DAY' as const, phaseEndTime: Date.now() - 1 };
+        const run = vi.mocked(runTransaction).mockClear().mockRejectedValueOnce({code: 'aborted'});
+        await expect(play(game, 'a', 'vote', 'b')).rejects.toThrow('Voting closed');
+        expect(run).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not retry a denied write', async () => {
+        const run = vi.mocked(runTransaction).mockClear().mockRejectedValueOnce({ code: 'permission-denied' });
+        await expect(play(room('WOLF'), 'a', 'hunt', 'c')).rejects.toMatchObject({code: 'permission-denied'});
+        expect(run).toHaveBeenCalledTimes(1);
+    });
+});

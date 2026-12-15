@@ -1,10 +1,14 @@
-import { doc, runTransaction } from 'firebase/firestore';
+import { doc, runTransaction, type Transaction } from 'firebase/firestore';
 import { db } from './firebase';
 import { getPhaseTimer } from './gameService';
 import { checkWinCondition, isProtectedOpening, resolveDayVotes, resolveNightActions } from './gameLogic';
 import type { GameState, PhaseRecord } from '../types';
 
 export type Action = 'vote' | 'hunt' | 'inspect' | 'heal' | 'poison' | 'predict' | 'revenge';
+
+// Each device subscribes to the whole room, including these records.
+const PUBLIC_PHASE_LIMIT = 40;
+const PRIVATE_CHECK_LIMIT = 20;
 
 // Derive the opening from the shared deadline, even when rejoining mid-day.
 export function votingOpensAt(game: GameState) {
@@ -43,14 +47,17 @@ export function actionPatch(game: GameState, id: string, action: Action, targetI
             if (night.wolfVotes[id] || game.mode === 'ONE_SHOT_SEER') return null;
             if (game.mode !== 'SURVIVAL_SPRINT' && (player.role !== 'WOLF' || (!opening && target.role === 'WOLF'))) return null;
             return { [`nightActions.wolfVotes.${id}`]: targetId };
-        case 'inspect':
+        case 'inspect': {
             if (player.role !== 'SEER' || night.seerCheck) return null;
+            const previous = night.checks?.[id] ?? [];
             return {
                 'nightActions.seerCheck': targetId,
-                [`nightActions.checks.${id}`]: [...(night.checks?.[id] ?? []), {
+                ...(previous.length >= PRIVATE_CHECK_LIMIT && { [`nightActions.checksTrimmed.${id}`]: true }),
+                [`nightActions.checks.${id}`]: [...previous.slice(1 - PRIVATE_CHECK_LIMIT), {
                     round: game.dayCount + 1, targetId, wolf: target.role === 'WOLF',
                 }],
             };
+        }
         case 'predict':
             return !night.predictions?.[id] ? { [`nightActions.predictions.${id}`]: targetId } : null;
         case 'heal':
@@ -66,7 +73,14 @@ export function actionPatch(game: GameState, id: string, action: Action, targetI
 
 // One commit covers the outcome, next deadline and clearing the previous ballot.
 export function nextPhase(game: GameState, revengeTarget?: string): Partial<GameState> {
-    const { players, status, mode, nightActions } = game;
+    const { players, status, mode } = game;
+    const nightActions = { ...game.nightActions };
+    // Older games can already exceed the limit even if their Seer is now out.
+    for (const [id, notes] of Object.entries(nightActions.checks ?? {})) {
+        if (notes.length <= PRIVATE_CHECK_LIMIT) continue;
+        nightActions.checks = { ...nightActions.checks, [id]: notes.slice(-PRIVATE_CHECK_LIMIT) };
+        nightActions.checksTrimmed = { ...nightActions.checksTrimmed, [id]: true };
+    }
     const phase = status === 'HUNTER_REVENGE' ? game.hunterDeath?.from ?? 'NIGHT' : status;
     if (phase !== 'DAY' && phase !== 'NIGHT') throw new Error('Inactive phase');
     const dayFirst = mode === 'SURVIVAL_SPRINT' || mode === 'THE_ACCUSED';
@@ -110,6 +124,11 @@ export function nextPhase(game: GameState, revengeTarget?: string): Partial<Game
         recap.eliminated = resolveNightActions(game).deadPlayerIds;
     }
     history.push(recap);
+    if (history.length > PUBLIC_PHASE_LIMIT) {
+        // The results screen revisits the wolf's choice of first speaker.
+        history.splice(history[0].speakerId ? 1 : 0, history.length - PUBLIC_PHASE_LIMIT);
+        nightActions.historyTrimmed = true;
+    }
     const { eliminated } = recap;
     const survivors = { ...players };
     for (const id of eliminated) survivors[id] = { ...players[id], isAlive: false };
@@ -139,7 +158,7 @@ export function nextPhase(game: GameState, revengeTarget?: string): Partial<Game
 
 export async function play(game: GameState, id: string, action?: Action, targetId?: string) {
     const ref = doc(db, 'games', game.id);
-    await runTransaction(db, async tx => {
+    const commit = async (tx: Transaction) => {
         const current = (await tx.get(ref)).data() as GameState | undefined;
         if (!current?.players[id] || current.status !== game.status ||
             !!current.nightActions.defense !== !!game.nightActions.defense ||
@@ -159,5 +178,27 @@ export async function play(game: GameState, id: string, action?: Action, targetI
         const patch = actionPatch(current, id, action, targetId);
         if (!patch) throw new Error('Invalid or duplicate action');
         tx.update(ref, patch);
-    });
+    };
+
+    if (!action) return runTransaction(db, commit);
+    // A concurrent ballot can invalidate the room revision. Keep both the
+    // transaction and the deadline check on every attempt. Spread the first
+    // retry across seats before falling back to the SDK's normal backoff.
+    try {
+        await runTransaction(db, commit, { maxAttempts: 1 });
+    } catch (error) {
+        const code = (error as { code?: string })?.code;
+        if (code === 'failed-precondition' || code === 'aborted') {
+            const seats = Object.keys(game.players).sort();
+            const slot = seats.indexOf(id);
+            const delay = 40 + slot * 80 + Math.random() * 35;
+            const remaining = game.phaseEndTime - Date.now();
+            if (remaining <= 0) throw new Error('Voting closed');
+            await new Promise(resolve => setTimeout(resolve, Math.min(delay, remaining / 4)));
+        } else if (code !== 'unavailable' && code !== 'deadline-exceeded') {
+            throw error;
+        }
+        if (Date.now() >= game.phaseEndTime) throw new Error('Voting closed');
+        await runTransaction(db, commit);
+    }
 }

@@ -25,13 +25,42 @@ export function useRoom(code: string | undefined, playerId: string | null) {
             setIssue('outsider');
             return;
         }
-        const offline = () => setIssue('offline');
-        let timeout = window.setTimeout(offline, 8000);
-        if (!navigator.onLine) offline();
+        let live = true;
+        let disconnected = navigator.onLine === false;
+        let hiddenAt: number | null = document.hidden ? Date.now() : null;
+        let confirmed = false;
+        const showOffline = () => setIssue('offline');
+        // A cache hit at startup is normal. Bound the total wait even if
+        // repeated metadata events arrive while the radio is struggling.
+        let timeout: number | undefined = window.setTimeout(showOffline, 8000);
+        const offline = () => {
+            disconnected = true;
+            window.clearTimeout(timeout);
+            showOffline();
+        };
+        const visibility = () => {
+            if (document.hidden) {
+                hiddenAt = Date.now();
+                return;
+            }
+            if (navigator.onLine === false) offline();
+            else if (disconnected || (hiddenAt !== null && Date.now() - hiddenAt >= 8000)) retry();
+            hiddenAt = null;
+        };
+        const restored = (event: PageTransitionEvent) => {
+            if (event.persisted) retry();
+        };
+        if (disconnected) offline();
+        document.addEventListener('visibilitychange', visibility);
+        window.addEventListener('pageshow', restored);
         window.addEventListener('offline', offline);
         window.addEventListener('online', retry);
         const unsubscribe = subscribeToGame(code, updated => {
+            if (!live || disconnected) return;
             window.clearTimeout(timeout);
+            timeout = undefined;
+            confirmed = true;
+            hiddenAt = document.hidden ? Date.now() : null;
             if (!updated.players[playerId]) {
                 setIssue('outsider');
                 return;
@@ -40,13 +69,19 @@ export function useRoom(code: string | undefined, playerId: string | null) {
             setRoom(updated);
             setIssue(null);
         }, problem => {
-            window.clearTimeout(timeout);
+            if (!live) return;
             if (problem === 'offline') {
-                timeout = window.setTimeout(offline, 2500);
-            } else setIssue(problem);
+                if (confirmed && timeout === undefined) timeout = window.setTimeout(showOffline, 2500);
+                return;
+            }
+            window.clearTimeout(timeout);
+            setIssue(problem);
         });
         return () => {
+            live = false;
             window.clearTimeout(timeout);
+            document.removeEventListener('visibilitychange', visibility);
+            window.removeEventListener('pageshow', restored);
             window.removeEventListener('offline', offline);
             window.removeEventListener('online', retry);
             unsubscribe();

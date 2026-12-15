@@ -1,3 +1,4 @@
+import { WolfMark } from '../components/WolfMark';
 import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useGameStore } from '../store/gameStore';
@@ -107,7 +108,7 @@ export function Game() {
             <header className="contents">
                 <div className="flex items-center justify-between gap-2 text-sm text-slate-200">
                     <div className="flex items-center gap-2">
-                        <img src="/crest.svg" alt="" width="32" height="32" />
+                        <WolfMark compact />
                         <strong translate="no" className="text-white tracking-widest">{game.id}</strong>
                         <span className="text-slate-400" aria-hidden>·</span>{modeName}
                     </div>

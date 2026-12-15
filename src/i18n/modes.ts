@@ -2,8 +2,8 @@ import { translations } from './translations';
 
 function classic(de: boolean, count = 0) {
     if (count < 4) return de
-        ? 'Für die erste Runde. Findet die Wölfe im Gespräch. Zu viert überleben alle die erste Nacht.'
-        : 'For a first game. Find the wolves by questioning your friends. With four players, everyone survives the first night.';
+        ? 'Dein Handy zeigt dir deine geheime Rolle. Nachts handelt ihr still. Tagsüber diskutiert ihr und wählt die Wölfe ab. Zu viert überleben alle die erste Nacht.'
+        : 'Your phone shows your secret role. Act quietly at night. By day, talk and vote out the wolves. With four players, everyone survives the first night.';
     if (count === 4) return de
         ? 'In der ersten Nacht stirbt niemand. Der Wolf bestimmt, wer zuerst spricht. Die Seherin prüft eine Person.'
         : 'Nobody dies on the first night. The wolf picks who speaks first. The Seer checks one player.';

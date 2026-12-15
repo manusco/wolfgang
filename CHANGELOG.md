@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.4.1 - 2026-12-15
+
+- Start with Classic or compare all five modes before choosing. Restore the original wolf and keep the moon and treetops visible.
+- Warn when the browser can only save a seat in this tab or until the next reload.
+- Retry simultaneous choices on a fresh room revision, checking the deadline and phase again.
+- Recheck the room on return from a suspended tab. Give a slow first connection time to respond.
+- Accept mixed-case room links. Supply the browser's fallback icon.
+- Load gameplay on demand and start fetching the join form when a player focuses the code field.
+- Keep up to 40 public phases and the most recent 20 checks per Seer. Mark shortened records.
+
+
 ## 0.4.0 - 2026-12-15
 
 - Refresh every phone before opening a new room. Use the same browser to recover an existing seat.

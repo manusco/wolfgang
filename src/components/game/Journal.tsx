@@ -10,6 +10,9 @@ export function SeerNotes({ game, id }: { game: GameState; id: string }) {
     if (game.players[id]?.role !== 'SEER' || !checks?.length) return null;
     return <section className="space-y-2 rounded-xl bg-black/25 p-3 text-left">
         <h4 className="eyebrow">{de ? 'Meine Prüfungen' : 'My checks'}</h4>
+        {game.nightActions.checksTrimmed?.[id] && <p className="text-sm text-slate-300">
+            {de ? `Du siehst die letzten ${checks.length} Prüfungen.` : `Showing your latest ${checks.length} checks.`}
+        </p>}
         {[...checks].reverse().map(check => <div key={check.round} className="flex items-center justify-between gap-2 text-sm">
             <span className="text-slate-300">{translations[language].game.night} {check.round}</span>
             <strong translate="no" className="flex-1">{game.players[check.targetId]?.name}</strong>
@@ -73,6 +76,9 @@ export function Journal({ game }: { game: GameState }) {
         <summary className="cursor-pointer py-3 font-semibold text-slate-100">
             <BookOpen className="inline mx-1" size={16} aria-hidden /> {de ? 'Spielverlauf' : 'Game story'}
         </summary>
+        {game.nightActions.historyTrimmed && <p className="pb-3 text-slate-300">
+            {de ? 'Einige ältere Phasen sind nicht mehr im Spielverlauf.' : 'Some older phases are no longer in the game story.'}
+        </p>}
         <ol>{[...history].reverse().map(entry =>
             <RecordRow key={entry.phase + entry.round} game={game} record={entry} />)}
         </ol>

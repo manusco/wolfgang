@@ -67,6 +67,8 @@
         --zenith: #221e32;
     }
     .scenery {
+        /* Preserve the illustration's 1200:420 ratio until it reaches the height cap. */
+        --village-height: clamp(240px, max(39vh, 35vw), 64vh);
         position: fixed;
         inset: 0;
         z-index: -1;
@@ -75,11 +77,14 @@
         background: linear-gradient(var(--zenith), #16283f 47%, var(--horizon) 76%, #070f1c 91%);
     }
     .sun {
+        --disc-size: clamp(52px, 8vw, 128px);
+        --disc-min-bottom: 30%;
         position: absolute;
-        width: clamp(52px, 8vw, 128px);
+        width: var(--disc-size);
         aspect-ratio: 1;
         left: 75%;
-        bottom: 30%;
+        bottom: min(max(var(--disc-min-bottom), calc(var(--village-height) * .86)),
+            calc(100% - var(--disc-size) - .5rem));
         border-radius: 50%;
         background: #e6ecff;
         box-shadow: 0 0 65px 15px #aeceff45;
@@ -91,8 +96,8 @@
     .village {
         position: absolute;
         inset: auto 0 0;
-        height: clamp(240px, 39vh, 500px);
-        background: url('/village.svg') center bottom / cover no-repeat;
+        height: var(--village-height);
+        background: url('/village.svg') center bottom / max(100%, calc(var(--village-height) / .35)) 100% no-repeat;
     }
     .stars {
         height: 75%;
@@ -128,8 +133,22 @@
         from { opacity: .9; transform: translateY(5px); }
         to { opacity: 1; transform: none; }
     }
+    @media (max-width: 880px) {
+        /* The room card fills the horizon on phones. Anchor the moon to the title. */
+        .sun { display: none; }
+        .landing-title::before {
+            content: '';
+            position: absolute;
+            right: 6%;
+            top: 1.5rem;
+            width: clamp(32px, 9vw, 44px);
+            aspect-ratio: 1;
+            border-radius: 50%;
+            background: #e6ecff;
+            box-shadow: 0 0 32px 6px #aeceff45;
+        }
+    }
     @media (max-width: 640px) {
-        .sun { left: 83%; bottom: 31%; }
         .sky main::before { background: linear-gradient(transparent 25%, #070f1c85 69%, #070f1c30); }
     }
 }

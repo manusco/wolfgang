@@ -1,11 +1,12 @@
 import { create } from 'zustand';
 import { GameState } from '../types';
-import { saveSession, loadSession, clearSession, GameSession } from '../lib/sessionStorage';
+import { saveSession, loadSession, clearSession, GameSession, Persistence, readValue, saveValue } from '../lib/sessionStorage';
 
 type Seat = Omit<GameSession, 'timestamp' | 'playerId'>;
 
 interface GameStore {
     game: GameState | null;
+    persistence: Persistence;
     playerId: string | null;
     roomCode: string | null;
     playerName: string | null;
@@ -22,8 +23,9 @@ const empty = { game: null, roomCode: null, playerName: null, playerAvatar: null
 
 export const useGameStore = create<GameStore>((set, get) => ({
     ...empty,
+    persistence: 'browser',
     ...initialSession,
-    playerId: initialSession?.playerId || localStorage.getItem('playerId'),
+    playerId: initialSession?.playerId || readValue('playerId'),
 
     setGame: (game) => {
         const { playerId, setSessionData } = get();
@@ -39,15 +41,14 @@ export const useGameStore = create<GameStore>((set, get) => ({
     },
 
     setPlayerId: (id) => {
-        localStorage.setItem('playerId', id);
-        set({ playerId: id });
+        set({ playerId: id, persistence: saveValue('playerId', id) });
     },
 
     setSessionData: (data) => {
         const { playerId } = get();
         if (!playerId) return;
-        saveSession({ ...data, playerId });
-        set(data);
+        const persistence = saveSession({ ...data, playerId });
+        set({ ...data, persistence });
     },
 
     reset: () => {

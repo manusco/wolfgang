@@ -1,3 +1,4 @@
+import { artwork } from './lib/artwork';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App.tsx';
@@ -17,6 +18,11 @@ import '@fontsource/inter/latin-ext-400.css';
 import '@fontsource/inter/latin-ext-600.css';
 import './index.css';
 import { ErrorBoundary } from './components/ErrorBoundary';
+
+const icon = document.createElement('link');
+icon.rel = 'icon';
+icon.href = artwork('/favicon.png', 64);
+document.head.append(icon);
 
 createRoot(document.getElementById('root')!).render(
     <StrictMode>

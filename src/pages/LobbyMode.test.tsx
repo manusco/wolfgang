@@ -33,7 +33,11 @@ it.each(['en', 'de'] as const)('previews mode changes and only updates the mode 
     tx.get.mockResolvedValue({ data: () => room });
     const view = render(<MemoryRouter><WaitingRoom game={room} /></MemoryRouter>);
     fireEvent.click(screen.getByText(de ? 'Modus ändern' : 'Change mode'));
-    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'BLITZ_WOLF' } });
+    expect(screen.getAllByRole('radio')).toHaveLength(5);
+    expect(screen.getByRole('radio', { name: de ? 'Klassisch' : 'Classic' })).toBeChecked();
+    const blitz = screen.getByRole('radio', { name: de ? 'Blitz-Wolf' : 'Blitz Wolf' });
+    fireEvent.click(blitz);
+    expect(blitz).toBeChecked();
     expect(screen.getByText(/15 (Sekunden|seconds)/)).toBeVisible();
     expect(screen.getByText(de ? 'Spiel starten' : 'Start Game')).toBeDisabled();
     expect(tx.update).not.toHaveBeenCalled();
@@ -41,12 +45,12 @@ it.each(['en', 'de'] as const)('previews mode changes and only updates the mode 
     await waitFor(() => expect(tx.update).toHaveBeenCalledWith('ABCD', { mode: 'BLITZ_WOLF' }));
     // The transaction has committed, but the host still sees the previous snapshot.
     expect(screen.queryByText(de ? 'Modus ändern' : 'Change mode')).toBeNull();
-    expect(screen.getByRole('combobox')).toBeDisabled();
+    expect(blitz).toBeDisabled();
     expect(screen.getByRole('button', { name: de ? 'Spiel starten' : 'Start Game' })).toBeDisabled();
     view.rerender(<MemoryRouter><WaitingRoom game={{ ...room, mode: 'BLITZ_WOLF' }} /></MemoryRouter>);
     expect(screen.getByText(de ? 'Spiel starten' : 'Start Game')).toBeEnabled();
     fireEvent.click(screen.getByText(de ? 'Modus ändern' : 'Change mode'));
-    expect(screen.getByRole('combobox')).toHaveValue('BLITZ_WOLF');
+    expect(screen.getByRole('radio', { name: de ? 'Blitz-Wolf' : 'Blitz Wolf' })).toBeChecked();
     view.unmount();
 });
 
@@ -79,12 +83,13 @@ it('allows retry or cancel after a rejected mode change', async () => {
     tx.get.mockRejectedValueOnce(new Error('offline'));
     const view = render(<MemoryRouter><WaitingRoom game={room} /></MemoryRouter>);
     fireEvent.click(screen.getByText('Change mode'));
-    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'BLITZ_WOLF' } });
+    fireEvent.click(screen.getByRole('radio', { name: 'Blitz Wolf' }));
     fireEvent.click(screen.getByText('Apply mode'));
     expect(await screen.findByRole('alert')).toHaveTextContent('Mode unchanged');
-    expect(screen.getByRole('combobox')).toBeEnabled();
+    expect(screen.getByRole('radio', { name: 'Blitz Wolf' })).toBeEnabled();
     expect(screen.getByText('Apply mode')).toBeEnabled();
     fireEvent.click(screen.getByText('Cancel'));
+    expect(screen.getByRole('button', { name: 'Change mode' })).toHaveFocus();
     expect(screen.getByText('Start Game')).toBeEnabled();
     view.unmount();
 });

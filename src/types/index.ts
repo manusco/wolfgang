@@ -30,7 +30,9 @@ export type NightActions = {
   defense?: { finalists: [string, string]; tally: Record<string, number> } | null;
   protectedOpening?: boolean;
   history?: PhaseRecord[];
+  historyTrimmed?: boolean;
   checks?: Record<string, SeerCheck[]>;
+  checksTrimmed?: Record<string, boolean>;
   ready?: Record<string, boolean>;
   readySince?: number;
   predictions?: Record<string, string>;

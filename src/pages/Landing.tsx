@@ -1,3 +1,4 @@
+import { WolfMark } from '../components/WolfMark';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowRight, Plus, Smartphone, Users } from 'lucide-react';
@@ -23,8 +24,8 @@ export function Landing() {
     return (
         <div className="flex-1 flex flex-col items-center justify-center gap-5 w-full max-w-sm mx-auto">
             <LanguageToggle />
-            <header className="text-center space-y-2">
-                <img src="/crest.svg" alt="" width="96" height="96" className="mx-auto drop-shadow-lg" />
+            <header className="landing-title relative text-center space-y-2">
+                <WolfMark />
                 <h1 className="text-4xl sm:text-5xl font-cinzel font-bold">{t.landing.title}</h1>
                 <p className="text-lg font-medium">{de ? 'Wer am Tisch ist ein Werwolf?' : 'Who at the table is a werewolf?'}</p>
                 <p className="flex items-center justify-center gap-2 text-sm text-slate-200">
@@ -48,7 +49,8 @@ export function Landing() {
                 }}>
                     <label className="eyebrow block" htmlFor="home-code">{de ? 'Code vom Host' : 'Code from your host'}</label>
                     <div className="flex gap-2">
-                        <Input id="home-code" placeholder="ABCD" value={code} autoComplete="off" autoCapitalize="characters"
+                        <Input onFocus={() => { void import('./Lobby').catch(() => undefined); }}
+                            id="home-code" placeholder="ABCD" value={code} autoComplete="off" autoCapitalize="characters"
                             spellCheck={false} enterKeyHint="go" aria-invalid={invalid}
                             className="text-center font-mono font-bold text-xl tracking-[0.22em] px-2"
                             onChange={event => setCode(event.target.value.toUpperCase().replace(/\s/g, '').slice(0, 4))} />

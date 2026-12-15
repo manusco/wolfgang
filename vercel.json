@@ -1,4 +1,5 @@
 {
+  "images": { "sizes": [64, 256], "formats": ["image/webp"], "qualities": [85] },
   "headers": [
     {
       "source": "/",
@@ -8,9 +9,10 @@
     }
   ],
   "rewrites": [
+    { "source": "/favicon.ico", "destination": "/favicon.png" },
     { "source": "/create", "destination": "/index.html" },
     { "source": "/join", "destination": "/index.html" },
     { "source": "/legal", "destination": "/index.html" },
-    { "source": "/game/:room([A-HJ-NP-Z]{4})", "destination": "/index.html" }
+    { "source": "/game/:room([A-Za-z]{4})", "destination": "/index.html" }
   ]
 }
