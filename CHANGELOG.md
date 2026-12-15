@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.0 - 2026-12-15
+
+- Return to your seat and host controls in the same browser. A connection error keeps the saved seat.
+- Read your role before the timer starts. Check your role during play except in Survival Sprint.
+- Choose and confirm night actions, see what happened at dawn and talk before voting.
+- Keep a round moving when the host disconnects. A connected player can resolve an expired phase.
+- See team results and return the group to the lobby for another game.
+
+Start a fresh room after updating. Everyone should refresh before joining. Older clients use different phase rules.
+
 ## 0.2.0 - 2026-07-11
 
 First-principles audit pass. Findings in `docs/AUDIT_FINDINGS.md`. The game engine and multiplayer sync were already solid; this pass fixed the biggest player-facing defect (English players stuck in German), the connection feedback, and the trust and hygiene layer.
