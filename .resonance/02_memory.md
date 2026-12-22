@@ -23,3 +23,5 @@
 - Dependency security pass: unused PWA tooling was removed, compatible lock updates and Firebase 13.5.1 resolved all npm audit findings. For SDK major upgrades, verify actual Firestore transactions, subscriptions and old document compatibility against the isolated emulator before release.
 
 - Validate each tab and browser record before choosing a fallback. A broken or expired tab record can hide a valid browser seat, and a readable older seat can coexist with an unsaved active game. Preserve both on import and only retry missing preferences on repeat transfers.
+
+- Owner hard FTP rule: any future Wolfgang FTP delivery must use an explicit single repository-owned base, validated and fail-closed, with no outside listing/write/rename/delete or inferred parent path. Nested URL selection alone does not establish a server directory. Existing provider delivery stays operator-owned.
