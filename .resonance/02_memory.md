@@ -21,3 +21,5 @@
 - Local WebKit/emulator streaming can stall in multi-client browser automation. Force long polling in the isolated demo mode, retain production SDK defaults and verify convergence across actual clients. Separate emulator, unconfigured and configured releases, and require the independently confirmed original Firebase project ID at the release gate.
 
 - Dependency security pass: unused PWA tooling was removed, compatible lock updates and Firebase 13.5.1 resolved all npm audit findings. For SDK major upgrades, verify actual Firestore transactions, subscriptions and old document compatibility against the isolated emulator before release.
+
+- Validate each tab and browser record before choosing a fallback. A broken or expired tab record can hide a valid browser seat, and a readable older seat can coexist with an unsaved active game. Preserve both on import and only retry missing preferences on repeat transfers.

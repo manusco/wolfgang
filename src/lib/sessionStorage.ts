@@ -69,20 +69,25 @@ export function validateSession(raw: unknown): GameSession | null {
 }
 
 export function loadSession(): (GameSession & { persistence: Persistence }) | null {
-    const tab = read(SESSION_KEY, 'sessionStorage');
-    const raw = tab ?? read(SESSION_KEY, 'localStorage');
-    if (!raw) return null;
-    try {
-        const seat = validateSession(JSON.parse(raw));
-        return seat && { ...seat, persistence: tab ? 'tab' : 'browser' };
-    } catch { return null; }
+    for (const store of ['sessionStorage', 'localStorage'] as const) {
+        const raw = read(SESSION_KEY, store);
+        if (!raw) continue;
+        try {
+            const seat = validateSession(JSON.parse(raw));
+            if (seat) return { ...seat, persistence: store === 'sessionStorage' ? 'tab' : 'browser' };
+        } catch { /* A damaged tab record must not hide a valid browser seat. */ }
+    }
+    return null;
 }
 
 function readLanguage(): 'de' | 'en' | null {
-    try {
-        const language = JSON.parse(readValue(LANGUAGE_KEY) || 'null')?.state?.language;
-        return language === 'de' || language === 'en' ? language : null;
-    } catch { return null; }
+    for (const store of ['sessionStorage', 'localStorage'] as const) {
+        try {
+            const language = JSON.parse(read(LANGUAGE_KEY, store) || 'null')?.state?.language;
+            if (language === 'de' || language === 'en') return language;
+        } catch { /* Keep looking for a valid preference. */ }
+    }
+    return null;
 }
 
 export function exportSeat(): string | null {
@@ -104,17 +109,19 @@ export function importSeat(raw: string): ImportSeatResult {
         language = parsed.language;
         if (language !== null && language !== 'de' && language !== 'en') return 'invalid';
     } catch { return 'invalid'; }
-    if (!seat) return 'invalid';
+    // The lobby reuses this ID as a single Firestore map key on later joins.
+    if (!seat || !/^[A-Za-z0-9_-]+$/.test(seat.playerId) ||
+        seat.playerId in Object.prototype || /^__.*__$/.test(seat.playerId)) return 'invalid';
     const existing = loadSession();
     if (existing) {
         if (existing.playerId !== seat.playerId || existing.roomCode !== seat.roomCode) return 'conflict';
-        return 'imported';
+    } else {
+        const persistence = saveValue(SESSION_KEY, JSON.stringify(seat));
+        if (persistence === 'memory') return 'unavailable';
+        const restored = loadSession();
+        if (restored?.roomCode !== seat.roomCode || restored.playerId !== seat.playerId) return 'unavailable';
+        saveValue(PLAYER_ID_KEY, seat.playerId);
     }
-    const persistence = saveValue(SESSION_KEY, JSON.stringify(seat));
-    if (persistence === 'memory') return 'unavailable';
-    const restored = loadSession();
-    if (restored?.roomCode !== seat.roomCode || restored.playerId !== seat.playerId) return 'unavailable';
-    saveValue(PLAYER_ID_KEY, seat.playerId);
     if (!readLanguage() && language) saveValue(LANGUAGE_KEY, JSON.stringify({ state: { language }, version: 0 }));
     return 'imported';
 }

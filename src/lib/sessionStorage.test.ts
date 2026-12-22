@@ -97,3 +97,44 @@ it('does not claim success when browser and tab storage are unavailable', async 
     expect(importSeat(JSON.stringify(data))).toBe('unavailable');
     expect(loadSession()).toBeNull();
 });
+
+it.each(['malformed', 'expired'])('preserves a valid browser seat behind a %s tab record', async tab => {
+    const { importSeat, loadSession, saveSession, exportSeat } = await import('./sessionStorage');
+    saveSession({ ...seat, playerId: 'player_h3k134' });
+    const file = exportSeat()!;
+    saveSession({ ...seat, roomCode: 'WXYZ', playerId: 'player_1_2_3_4' });
+    const original = localStorage.getItem('wolfgang_game_session');
+    sessionStorage.setItem('wolfgang_game_session', tab === 'expired'
+        ? JSON.stringify({ ...seat, playerId: 'player_h3k134', timestamp: Date.now() - 86400001 }) : tab);
+    expect(importSeat(file)).toBe('conflict');
+    expect(localStorage.getItem('wolfgang_game_session')).toBe(original);
+    expect(loadSession()).toMatchObject({ roomCode: 'WXYZ', persistence: 'browser' });
+});
+
+it('retries a failed language write without replacing the seat or an existing preference', async () => {
+    const { importSeat, loadSession, LANGUAGE_KEY } = await import('./sessionStorage');
+    const data = { format: 'wolfgang-seat', version: 1, language: 'en', seat: { ...seat, playerId: 'player_ab3cd', timestamp: Date.now() - 1000 } };
+    const set = Storage.prototype.setItem;
+    const quota = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, key, value) {
+        if (key === LANGUAGE_KEY) deny();
+        set.call(this, key, value);
+    });
+    expect(importSeat(JSON.stringify(data))).toBe('imported');
+    quota.mockRestore();
+    expect(localStorage.getItem(LANGUAGE_KEY)).toBeNull();
+    expect(importSeat(JSON.stringify(data))).toBe('imported');
+    expect(localStorage.getItem(LANGUAGE_KEY)).toContain('"en"');
+    expect(importSeat(JSON.stringify({ ...data, language: 'de' }))).toBe('imported');
+    expect(localStorage.getItem(LANGUAGE_KEY)).toContain('"en"');
+    expect(loadSession()?.timestamp).toBe(data.seat.timestamp);
+});
+
+it('refuses inherited keys and field paths before saving an imported player ID', async () => {
+    const { importSeat, loadSession, PLAYER_ID_KEY } = await import('./sessionStorage');
+    for (const playerId of ['constructor', '__proto__', 'player.name', 'player/other', ' ']) {
+        const data = { format: 'wolfgang-seat', version: 1, language: null, seat: { ...seat, playerId, timestamp: Date.now() } };
+        expect(importSeat(JSON.stringify(data))).toBe('invalid');
+        expect(localStorage.getItem(PLAYER_ID_KEY)).toBeNull();
+        expect(loadSession()).toBeNull();
+    }
+});

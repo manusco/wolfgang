@@ -28,7 +28,9 @@ export function SeatRecovery() {
             const data = await file.text();
             const apply = () => {
                 const current = useGameStore.getState();
-                if (current.roomCode && !loadSession()) return 'conflict' as const;
+                const saved = loadSession();
+                if (current.roomCode && (current.persistence === 'memory' ||
+                    saved?.roomCode !== current.roomCode || saved.playerId !== current.playerId)) return 'conflict' as const;
                 return importSeat(data);
             };
             const result = navigator.locks

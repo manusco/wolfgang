@@ -8,7 +8,8 @@ import { Game } from './Game';
 import { useLanguageStore } from '../store/languageStore';
 import { useGameStore } from '../store/gameStore';
 import { translations } from '../i18n/translations';
-import { loadSession } from '../lib/sessionStorage';
+import { SeatRecovery } from './SeatRecovery';
+import { loadSession, saveSession, exportSeat } from '../lib/sessionStorage';
 
 const { createGame, joinGame, subscribeToGame } = vi.hoisted(() => ({
     joinGame: vi.fn().mockResolvedValue(true),
@@ -95,4 +96,17 @@ it('explains the Classic opening at each roster size', () => {
     expect(modes('en', 5).CLASSIC[1]).not.toMatch(/witch/i);
     expect(modes('en', 6).CLASSIC[1]).toMatch(/witch/i);
     expect(modes('en', 8).CLASSIC[1]).toMatch(/hunter/i);
+});
+
+it('protects an active memory-only seat even when a previous seat is still readable', async () => {
+    useLanguageStore.getState().setLanguage('en');
+    saveSession({ roomCode: 'ABCD', playerId: 'player_1_2_3_4', playerName: 'Alex', playerAvatar: '', isHost: true });
+    const file = { size: 512, text: async () => exportSeat() };
+    useGameStore.setState({ roomCode: 'WXYZ', playerId: 'player_1_2_3_4', persistence: 'memory' });
+    const view = render(<MemoryRouter><SeatRecovery /></MemoryRouter>);
+    fireEvent.change(screen.getByLabelText('Import game seat'), { target: { files: [file] } });
+    expect(await screen.findByRole('status')).toHaveTextContent('A different game seat is already saved');
+    expect(useGameStore.getState().roomCode).toBe('WXYZ');
+    view.unmount();
+    useGameStore.getState().reset();
 });
