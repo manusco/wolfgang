@@ -148,7 +148,7 @@ export function WaitingRoom({ game }: { game: GameState }) {
     const [remove, setRemove] = useState<{ player: Player; lobby: GameState } | null>(null);
     const [feedback, setFeedback] = useState('');
     const [fallback, setFallback] = useState(false);
-    const link = new URL('/join?code=' + game.id, window.location.origin).href;
+    const link = new URL(import.meta.env.BASE_URL + 'join?code=' + encodeURIComponent(game.id), window.location.origin).href;
     const needed = Math.max(0, 4 - players.length);
     const hostName = game.players[game.hostId]?.name;
 

@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
-import { readValue, saveValue, clearValue } from '../lib/sessionStorage';
+import { readValue, saveValue, clearValue, LANGUAGE_KEY } from '../lib/sessionStorage';
 
 type Language = 'de' | 'en';
 
@@ -37,7 +37,7 @@ export const useLanguageStore = create<LanguageStore>()(
                 set((state) => ({ language: state.language === 'de' ? 'en' : 'de' })),
         }),
         {
-            name: 'language-storage',
+            name: LANGUAGE_KEY,
             storage: createJSONStorage(() => ({
                 getItem: readValue,
                 setItem: (key, value) => { saveValue(key, value); },

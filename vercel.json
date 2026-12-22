@@ -13,6 +13,7 @@
     { "source": "/create", "destination": "/index.html" },
     { "source": "/join", "destination": "/index.html" },
     { "source": "/legal", "destination": "/index.html" },
+    { "source": "/recovery", "destination": "/index.html" },
     { "source": "/game/:room([A-Za-z]{4})", "destination": "/index.html" }
   ]
 }
