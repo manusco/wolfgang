@@ -1,6 +1,6 @@
 import { WolfMark } from '../components/WolfMark';
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, Plus, Smartphone, Users } from 'lucide-react';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
@@ -67,6 +67,7 @@ export function Landing() {
                     <p className="mt-2 text-center text-sm text-slate-300">{de ? 'Eine Person erstellt den Raum und teilt den Code.' : 'One person creates the room and shares the code.'}</p>
                 </div>
             </Card>
+            <Link to="/recovery" className="text-sm text-slate-300 underline">{de ? "Platz im Spiel übertragen" : "Transfer game seat"}</Link>
             <HowToPlay />
         </div>
     );

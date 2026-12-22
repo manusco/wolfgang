@@ -73,7 +73,10 @@ export function Game() {
                 <h1 className="text-xl">{t.game.room} {gameId}</h1>
                 <p role="status">{issue ? messages[issue] : t.game.loading}</p>
                 {issue && <Button onClick={retry}>{t.connection.retry}</Button>}
-                {issue === 'outsider' && <Button onClick={() => navigate('/join', { state: { code: gameId } })}>{t.lobby.joinGame}</Button>}
+                {issue === 'outsider' && <>
+                    <Button onClick={() => navigate('/recovery')}>{de ? 'Platz im Spiel übertragen' : 'Transfer game seat'}</Button>
+                    <Button onClick={() => navigate('/join', { state: { code: gameId } })}>{t.lobby.joinGame}</Button>
+                </>}
                 <Button variant="ghost" onClick={() => navigate('/')}>{de ? 'Zur Startseite' : 'Home'}</Button>
             </Card>
         );

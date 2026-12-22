@@ -33,3 +33,8 @@ dist-ssr
 .vercel
 .env*.local
 .antigravity-images
+
+/dist-studio/
+
+/dist-emulator/
+/dist-studio-emulator/

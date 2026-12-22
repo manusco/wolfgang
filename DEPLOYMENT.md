@@ -174,3 +174,7 @@ Make sure these are set in your deployment platform:
 - **Firebase Hosting**: 10GB storage, 360MB/day transfer (free)
 
 Your game should comfortably stay within free limits unless you go viral! 🎮
+
+## 23moments path release
+
+See [Wolfgang on 23moments](docs/WOLFGANG_MIGRATION.md) for the separate nested build, legacy recovery, operator cutover and rollback contract. The existing Firebase project and room documents remain authoritative.

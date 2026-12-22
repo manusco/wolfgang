@@ -120,3 +120,12 @@ it('never shows stale controls after offline, even if a server callback was alre
     expect(result.current.issue).toBeNull();
     unmount();
 });
+
+
+it('rejects a recovered player ID that is only an inherited map property', () => {
+    listen.mockReturnValue(unsubscribe);
+    const { result } = renderHook(() => useRoom('ABCD', 'constructor'));
+    act(() => listen.mock.calls[0][2](confirmed()));
+    expect(result.current.issue).toBe('outsider');
+    expect(result.current.game).toBeNull();
+});

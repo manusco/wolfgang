@@ -61,7 +61,7 @@ export function useRoom(code: string | undefined, playerId: string | null) {
             timeout = undefined;
             confirmed = true;
             hiddenAt = document.hidden ? Date.now() : null;
-            if (!updated.players[playerId]) {
+            if (!Object.prototype.hasOwnProperty.call(updated.players, playerId)) {
                 setIssue('outsider');
                 return;
             }

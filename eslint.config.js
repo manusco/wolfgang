@@ -53,6 +53,6 @@ export default [
     },
   },
   {
-    ignores: ['dist', 'node_modules', 'archive/**', '.worktrees/**', '.forge/**', '.resonance/updates/**', '.resonance/tmp/**'],
+    ignores: ['dist', 'dist-studio', 'dist-emulator', 'dist-studio-emulator', 'node_modules', 'archive/**', '.worktrees/**', '.forge/**', '.resonance/updates/**', '.resonance/tmp/**'],
   },
 ];

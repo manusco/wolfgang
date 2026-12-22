@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { GameState } from '../types';
-import { saveSession, loadSession, clearSession, GameSession, Persistence, readValue, saveValue } from '../lib/sessionStorage';
+import { saveSession, loadSession, clearSession, GameSession, Persistence, readValue, saveValue, PLAYER_ID_KEY } from '../lib/sessionStorage';
 
 type Seat = Omit<GameSession, 'timestamp' | 'playerId'>;
 
@@ -25,7 +25,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
     ...empty,
     persistence: 'browser',
     ...initialSession,
-    playerId: initialSession?.playerId || readValue('playerId'),
+    playerId: initialSession?.playerId || readValue(PLAYER_ID_KEY),
 
     setGame: (game) => {
         const { playerId, setSessionData } = get();
@@ -41,7 +41,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
     },
 
     setPlayerId: (id) => {
-        set({ playerId: id, persistence: saveValue('playerId', id) });
+        set({ playerId: id, persistence: saveValue(PLAYER_ID_KEY, id) });
     },
 
     setSessionData: (data) => {
