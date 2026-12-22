@@ -46,3 +46,15 @@ The final nested and legacy Apache artifacts carry game-owned CSP restricting ex
 ## Absolute FTP boundary (owner instruction, 2026-12-22)
 
 If Wolfgang is transferred to shared hosting, the repository must explicitly declare one operator-confirmed FTP base before any FTP workflow is enabled. The `/play/wolfgang/` browser URL does not establish the FTP account's filesystem path. Verify the base and each child, fail closed for absent, unsafe or mismatched paths, and permit uploads only within that base. Never list, write, rename or delete outside it, infer a base from a parent, follow unverified links, or run shared-root cleanup. No FTP host, credential or physical directory is selected by this migration PR. Existing Vercel delivery and future operator-owned hosting verification remain separate.
+
+### Offline nested release plan
+
+After the configured nested build, keep `WOLFGANG_EXPECTED_FIREBASE_PROJECT_ID` set to the independently verified project ID. Set `WOLFGANG_CONFIRMED_FTP_BASE` only from the operator's confirmed account mapping. Leave it unset until then.
+
+```sh
+node scripts/test-release-contract.mjs --plan-studio "${WOLFGANG_CONFIRMED_FTP_BASE:?Missing confirmed FTP base}"
+```
+
+This prints a JSON file list for review. It checks only `dist-studio/`, requires the release marker and the exact public URL, compares the Apache rules with source, rejects links and unexpected files, and puts HTML last. It never connects to FTP or changes Vercel. The input must be one absolute non-root directory. The planner cannot verify its physical mapping. Keep FTP disabled until the repository records the confirmed mapping and the operator verifies confinement.
+
+Run `node --test scripts/test-studio-plan.mjs` for a disposable synthetic build and rejection checks. The fixture never contacts Firebase.
