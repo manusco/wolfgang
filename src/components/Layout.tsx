@@ -44,6 +44,11 @@ export function Layout() {
                     : 'Your seat is saved only in this tab. Keep it open until the game ends.')}
         </p>}
         <main ref={main} tabIndex={-1} aria-label={title} className="outline-none relative mx-auto px-4 pt-4 sm:pt-8 min-h-[100svh] flex flex-col">
+            {!inRoom && <a href="https://23moments.com/"
+                aria-label={language === 'de' ? 'Zurück zu 23moments' : 'Back to 23moments'}
+                className="inline-flex self-start items-center gap-1 min-h-11 text-xs font-bold text-slate-300 hover:text-white hover:underline focus-visible:underline">
+                <span aria-hidden="true">←</span> 23moments
+            </a>}
             <Outlet />
             <footer className="mt-auto pt-5 pb-2 text-center">
                 <Link to="/legal" className="inline-flex items-center min-h-11 text-xs text-slate-300 hover:text-white underline underline-offset-4">
